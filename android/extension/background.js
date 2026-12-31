@@ -709,7 +709,8 @@ chrome.action.onClicked.addListener(async (tab) => {
   }
 
   const srcTabId = tab && typeof tab.id === "number" && tab.id >= 0 ? tab.id : "";
-  const targetUrl = srcTabId !== "" ? `${extUrl}?tabId=${srcTabId}` : extUrl;
+  const nonce = Date.now();
+  const targetUrl = srcTabId !== "" ? `${extUrl}?tabId=${srcTabId}&r=${nonce}` : `${extUrl}?r=${nonce}`;
 
   try {
     const existing = await chrome.tabs.query({ url: `${extUrl}*` });

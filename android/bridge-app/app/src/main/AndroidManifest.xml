@@ -34,7 +34,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Zero-UI transparent URI handler for mpvplay://open?d=<base64url_json> -->
+        <!-- Zero-UI transparent URI handler for mpvplay:// and https://bridge.webtoexternalplay.app intents -->
         <activity
             android:name=".LaunchActivity"
             android:excludeFromRecents="true"
@@ -47,6 +47,15 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="mpvplay" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="bridge.webtoexternalplay.app" />
+                <data android:mimeType="video/*" />
             </intent-filter>
         </activity>
 

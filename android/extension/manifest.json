@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Web to External Play (Android)",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "description": "Mobile stream sniffer for Android Chromium browsers that auto-launches mpvKt, mpvEx, mpv-android, or MX Player with video URL, subtitles, and anti-403 headers.",
   "permissions": [
     "webRequest",

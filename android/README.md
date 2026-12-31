@@ -19,7 +19,7 @@ A mobile-friendly companion to the Windows setup: **sniffs `.m3u8` / `.mp4` / `.
 ## Step 2: Install the Companion Bridge APK (Recommended — Full 1-Tap Launch)
 Android browsers cannot attach `Uri[]` subtitle arrays or custom HTTP headers inside a browser `intent://` link. The tiny open-source **Companion Bridge APK** (`android/bridge-app/`) solves this just like the Windows protocol handler:
 
-1. Download **`web-to-external-play-android-bridge-v1.3.0.apk`** from the [Releases page](https://github.com/rahathasan452/web-to-external-play/releases/latest) and install it on your phone.
+1. Download **`web-to-external-play-android-bridge-v1.3.2.apk`** from the [Releases page](https://github.com/rahathasan452/web-to-external-play/releases/latest) and install it on your phone.
 2. Open **External Play Bridge** once to confirm it detects your installed player (`mpvKt`, `mpvEx`, `mpv-android`, or `MX Player`).
 3. You never have to open it again — it runs transparently in the background when you tap **Play** in the extension:
    - Decodes the video URL, title, `Referer`, `Origin`, and `User-Agent`.
@@ -31,10 +31,10 @@ Android browsers cannot attach `Uri[]` subtitle arrays or custom HTTP headers in
 ---
 
 ## Step 3: Install the Android Extension (1-Tap `.crx`)
-1. Download **`web-to-external-play-android-v1.3.1.crx`** from the [Releases page](https://github.com/rahathasan452/web-to-external-play/releases/latest) directly on your phone.
+1. Download **`web-to-external-play-android-v1.3.2.crx`** from the [Releases page](https://github.com/rahathasan452/web-to-external-play/releases/latest) directly on your phone.
 2. Open your Android Chromium browser (**Lemur**, **Mises**, **Kiwi**, **Edge Canary**, or **Ultimatum**) → **Extensions** → enable **Developer mode**.
-3. Tap **`+ (from .zip/.crx/.user.js)`** (or **Install from local file**) and pick `web-to-external-play-android-v1.3.1.crx`.
-   - *(Alternative)* If your browser prefers unpacked folders, download `web-to-external-play-android-v1.3.1.zip`, extract it, and load the extracted folder.
+3. Tap **`+ (from .zip/.crx/.user.js)`** (or **Install from local file**) and pick `web-to-external-play-android-v1.3.2.crx`.
+   - *(Alternative)* If your browser prefers unpacked folders, download `web-to-external-play-android-v1.3.2.zip`, extract it, and load the extracted folder.
 4. When you tap the **Web to External Play** toolbar icon on any video page, it opens in a full-screen browser tab (which Android Chromium requires for native `intent://` launching without `ERR_UNKNOWN_URL_SCHEME`) with a **`‹`** button in the top-left to jump right back to your video tab.
 
 ---

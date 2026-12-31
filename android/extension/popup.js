@@ -78,7 +78,7 @@ const modeDirectBtn = document.getElementById("modeDirectBtn");
 const autoPauseSwitch = document.getElementById("autoPauseSwitch");
 
 const BRIDGE_PACKAGE = "com.webtoexternalplay.bridge";
-const BRIDGE_FALLBACK_URL = "https://github.com/rahathasan452/web-to-external-play/releases/latest";
+const BRIDGE_HOST = "bridge.webtoexternalplay.app";
 
 const PLAYER_PACKAGES = {
   mpvkt: "live.mehiz.mpvkt",
@@ -196,6 +196,8 @@ let lastSearchedQuery = "";
 let searchSeq = 0;
 let subSeq = 0;
 let statusTimer = null;
+let hadLaunchedExternal = false;
+let launchSeq = 0;
 const probedCache = new Map();
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -322,6 +324,7 @@ function buildDirectIntentUri(streamUrl, opts = {}) {
   ];
   if (pkg) parts.push(`package=${pkg}`);
   if (title) parts.push(`S.title=${encodeURIComponent(title)}`);
+  parts.push(`S.wtep_t=${Date.now()}_${++launchSeq}`);
 
   return `intent://${noScheme}#Intent;${parts.join(";")};end`;
 }
@@ -376,11 +379,13 @@ function buildLaunchHref(stream, opts = {}) {
   }
 
   const d = encodeBase64Url(payload);
-  return `intent://open?d=${d}#Intent;scheme=mpvplay;package=${BRIDGE_PACKAGE};S.browser_fallback_url=${encodeURIComponent(BRIDGE_FALLBACK_URL)};end`;
+  const nonce = `${Date.now()}_${++launchSeq}`;
+  return `intent://${BRIDGE_HOST}/open?t=${nonce}&d=${d}#Intent;scheme=https;action=android.intent.action.VIEW;type=video/*;package=${BRIDGE_PACKAGE};end`;
 }
 
 function onSyncLaunchTap(stream, opts = {}) {
   if (!stream || !stream.url) return;
+  hadLaunchedExternal = true;
   const isPage = Boolean(opts.isPage);
   const referer = isPage ? "" : (stream.referer || (activeTab && activeTab.url ? activeTab.url : ""));
   let origin = isPage ? "" : (stream.origin || "");
@@ -1013,7 +1018,10 @@ function renderStreams() {
     playBtn.setAttribute("role", "button");
     playBtn.setAttribute("aria-label", `Play ${shortHost(s.url)} in ${label}`);
     playBtn.appendChild(ICONS.play());
-    playBtn.addEventListener("click", () => onSyncLaunchTap(s));
+    playBtn.addEventListener("click", () => {
+      playBtn.href = buildLaunchHref(s);
+      onSyncLaunchTap(s);
+    });
 
     actions.appendChild(hdrBtn);
     actions.appendChild(copyBtn);
@@ -1410,6 +1418,7 @@ function renderSiteSubsTab() {
       if (launchMode === "bridge") {
         setLockedSub(subObj);
         if (topStream) {
+          if (pickEl.tagName === "A") pickEl.href = buildLaunchHref(topStream, { subOverride: subObj });
           onSyncLaunchTap(topStream, { subOverride: subObj });
         } else {
           showView("home");
@@ -1527,6 +1536,7 @@ function renderSubPickList() {
       if (launchMode === "bridge") {
         setLockedSub(subObj);
         if (topStream) {
+          if (pickEl.tagName === "A") pickEl.href = buildLaunchHref(topStream, { subOverride: subObj });
           onSyncLaunchTap(topStream, { subOverride: subObj });
         } else {
           showView("home");
@@ -1996,6 +2006,7 @@ async function renderHistory() {
     pb.setAttribute("aria-label", `Play ${h.title || "video"}`);
     pb.appendChild(ICONS.play());
     pb.addEventListener("click", () => {
+      pb.href = buildLaunchHref(histStream, histOpts);
       onSyncLaunchTap(histStream, histOpts);
     });
 
@@ -2273,5 +2284,16 @@ const onPageAnchorClick = (anchor) => (e) => {
 };
 playPageBtn.addEventListener("click", onPageAnchorClick(playPageBtn));
 playPageFooterBtn.addEventListener("click", onPageAnchorClick(playPageFooterBtn));
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && hadLaunchedExternal) {
+    hadLaunchedExternal = false;
+    try {
+      const u = new URL(location.href);
+      u.searchParams.set("r", String(Date.now()));
+      location.replace(u.toString());
+    } catch {}
+  }
+});
 
 init();
