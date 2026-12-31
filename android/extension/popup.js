@@ -6,6 +6,7 @@ const settingsView = document.getElementById("settingsView");
 
 const historyBtn = document.getElementById("historyBtn");
 const settingsBtn = document.getElementById("settingsBtn");
+const backToTabBtn = document.getElementById("backToTabBtn");
 const subsBtn = document.getElementById("subsBtn");
 const pickerBackBtn = document.getElementById("pickerBackBtn");
 const historyBackBtn = document.getElementById("historyBackBtn");
@@ -2017,6 +2018,33 @@ function handleEpisodeChange() {
   }
 }
 
+async function resolveSourceTab() {
+  const sp = new URLSearchParams(location.search);
+  const rawTabId = parseInt(sp.get("tabId") || "", 10);
+  if (Number.isFinite(rawTabId) && rawTabId > 0 && chrome.tabs && chrome.tabs.get) {
+    try {
+      const t = await chrome.tabs.get(rawTabId);
+      if (t) return { tab: t, isTabMode: true };
+    } catch {}
+  }
+
+  const extPrefix = (chrome.runtime && chrome.runtime.getURL) ? chrome.runtime.getURL("") : "";
+  try {
+    const activeTabs = await chrome.tabs.query({ active: true, currentWindow: true });
+    const first = activeTabs && activeTabs[0] ? activeTabs[0] : null;
+    if (first && (!extPrefix || !String(first.url || "").startsWith(extPrefix))) {
+      return { tab: first, isTabMode: false };
+    }
+    const allTabs = await chrome.tabs.query({ currentWindow: true });
+    const webTabs = (allTabs || []).filter((t) => t && /^https?:\/\//i.test(t.url || ""));
+    webTabs.sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0));
+    if (webTabs[0]) return { tab: webTabs[0], isTabMode: true };
+    return { tab: first, isTabMode: Boolean(extPrefix && first && String(first.url || "").startsWith(extPrefix)) };
+  } catch {
+    return { tab: null, isTabMode: false };
+  }
+}
+
 async function init() {
   const prefs = await chrome.storage.local.get({
     player: "mpvkt",
@@ -2036,8 +2064,11 @@ async function init() {
   setLaunchModeUI(prefs.launchMode);
   setPlayerUI(prefs.player);
 
-  const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-  activeTab = tabs && tabs[0] ? tabs[0] : null;
+  const resolved = await resolveSourceTab();
+  activeTab = resolved.tab;
+  if (backToTabBtn) {
+    backToTabBtn.hidden = !(resolved.isTabMode && activeTab && typeof activeTab.id === "number");
+  }
   if (!activeTab) return;
 
   const parsed = parseTabTitle(activeTab.title || "", activeTab.url || "");
@@ -2067,6 +2098,21 @@ async function init() {
 }
 
 // Navigation Listeners
+if (backToTabBtn) {
+  backToTabBtn.addEventListener("click", async () => {
+    if (activeTab && typeof activeTab.id === "number") {
+      try { await chrome.tabs.update(activeTab.id, { active: true }); } catch {}
+    }
+    try {
+      const cur = await chrome.tabs.getCurrent();
+      if (cur && typeof cur.id === "number") {
+        await chrome.tabs.remove(cur.id);
+        return;
+      }
+    } catch {}
+    window.close();
+  });
+}
 subsBtn.addEventListener("click", () => openPickerView());
 settingsBtn.addEventListener("click", () => showView("settings"));
 historyBtn.addEventListener("click", () => {

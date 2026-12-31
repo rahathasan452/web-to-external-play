@@ -691,6 +691,43 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   writeQueues.delete(tabId);
 });
 
+chrome.action.onClicked.addListener(async (tab) => {
+  const extUrl = chrome.runtime.getURL("popup.html");
+  // If user tapped toolbar icon while already viewing the extension tab, return to the source tab
+  if (tab && typeof tab.url === "string" && tab.url.startsWith(extUrl)) {
+    try {
+      const sp = new URL(tab.url).searchParams;
+      const srcId = parseInt(sp.get("tabId") || "", 10);
+      if (Number.isFinite(srcId) && srcId > 0) {
+        await chrome.tabs.update(srcId, { active: true }).catch(() => {});
+      }
+      if (typeof tab.id === "number") {
+        await chrome.tabs.remove(tab.id).catch(() => {});
+      }
+    } catch {}
+    return;
+  }
+
+  const srcTabId = tab && typeof tab.id === "number" && tab.id >= 0 ? tab.id : "";
+  const targetUrl = srcTabId !== "" ? `${extUrl}?tabId=${srcTabId}` : extUrl;
+
+  try {
+    const existing = await chrome.tabs.query({ url: `${extUrl}*` });
+    if (existing && existing.length > 0 && typeof existing[0].id === "number") {
+      await chrome.tabs.update(existing[0].id, { url: targetUrl, active: true });
+      return;
+    }
+  } catch {}
+
+  const createOpts = { url: targetUrl, active: true };
+  if (srcTabId !== "") createOpts.openerTabId = srcTabId;
+  try {
+    await chrome.tabs.create(createOpts);
+  } catch {
+    await chrome.tabs.create({ url: targetUrl, active: true }).catch(() => {});
+  }
+});
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg && msg.action === "clearTab" && typeof msg.tabId === "number") {
     enqueueTabUpdate(msg.tabId, (state) => {

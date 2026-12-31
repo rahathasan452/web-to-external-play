@@ -31,10 +31,11 @@ Android browsers cannot attach `Uri[]` subtitle arrays or custom HTTP headers in
 ---
 
 ## Step 3: Install the Android Extension (1-Tap `.crx`)
-1. Download **`web-to-external-play-android-v1.3.0.crx`** from the [Releases page](https://github.com/rahathasan452/web-to-external-play/releases/latest) directly on your phone.
-2. Open **Lemur Browser** (or **Mises Browser**) → **Extensions** → enable **Developer mode**.
-3. Tap **`+ (from .zip/.crx/.user.js)`** (or **Install from local file**) and pick `web-to-external-play-android-v1.3.0.crx`.
-   - *(Alternative)* If your browser prefers unpacked folders, download `web-to-external-play-android-v1.3.0.zip`, extract it, and load the extracted folder.
+1. Download **`web-to-external-play-android-v1.3.1.crx`** from the [Releases page](https://github.com/rahathasan452/web-to-external-play/releases/latest) directly on your phone.
+2. Open your Android Chromium browser (**Lemur**, **Mises**, **Kiwi**, **Edge Canary**, or **Ultimatum**) → **Extensions** → enable **Developer mode**.
+3. Tap **`+ (from .zip/.crx/.user.js)`** (or **Install from local file**) and pick `web-to-external-play-android-v1.3.1.crx`.
+   - *(Alternative)* If your browser prefers unpacked folders, download `web-to-external-play-android-v1.3.1.zip`, extract it, and load the extracted folder.
+4. When you tap the **Web to External Play** toolbar icon on any video page, it opens in a full-screen browser tab (which Android Chromium requires for native `intent://` launching without `ERR_UNKNOWN_URL_SCHEME`) with a **`‹`** button in the top-left to jump right back to your video tab.
 
 ---
 
