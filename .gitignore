@@ -1,0 +1,9 @@
+*.log
+*.raw
+*.crx
+*.pem
+*.tmp
+dist/
+node_modules/
+.DS_Store
+Thumbs.db
