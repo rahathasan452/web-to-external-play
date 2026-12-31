@@ -2,708 +2,399 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Web to External Play</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      width: 430px;
-      max-height: 590px;
-      overflow-y: auto;
-      background: #14161a;
-      color: #f1f5f9;
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-      font-size: 12.5px;
-      padding: 12px;
-    }
-    body::-webkit-scrollbar,
-    .picker-list::-webkit-scrollbar,
-    .stream-list::-webkit-scrollbar {
-      width: 6px;
-    }
-    body::-webkit-scrollbar-track,
-    .picker-list::-webkit-scrollbar-track,
-    .stream-list::-webkit-scrollbar-track {
-      background: #14161a;
-    }
-    body::-webkit-scrollbar-thumb,
-    .picker-list::-webkit-scrollbar-thumb,
-    .stream-list::-webkit-scrollbar-thumb {
-      background: #2e3440;
-      border-radius: 3px;
-    }
-    body::-webkit-scrollbar-thumb:hover,
-    .picker-list::-webkit-scrollbar-thumb:hover,
-    .stream-list::-webkit-scrollbar-thumb:hover {
-      background: #475569;
-    }
-    .hotkey-hint {
-      margin-top: 8px;
-      padding-top: 6px;
-      border-top: 1px solid #272c36;
-      font-size: 10.5px;
-      color: #64748b;
-      line-height: 1.4;
-    }
-    .hotkey-hint kbd {
-      background: #14161a;
-      border: 1px solid #334155;
-      border-radius: 3px;
-      padding: 0 4px;
-      font-family: Consolas, monospace;
-      font-size: 10px;
-      color: #cbd5e1;
-    }
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 10px;
-    }
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .brand {
-      font-weight: 700;
-      font-size: 13.5px;
-      color: #f8fafc;
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      letter-spacing: -0.1px;
-    }
-    .brand-logo {
-      width: 20px;
-      height: 20px;
-      border-radius: 5px;
-      display: block;
-      flex-shrink: 0;
-    }
-    .header-divider {
-      height: 1px;
-      background: linear-gradient(90deg, #2563eb44, #2e3440 40%, transparent);
-      margin-bottom: 10px;
-    }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: #334155;
-      display: inline-block;
-    }
-    .dot.active { background: #22c55e; }
-    .sub-badge {
-      font-size: 11px;
-      color: #86efac;
-      background: #14532d66;
-      border: 1px solid #166534;
-      padding: 2px 7px;
-      border-radius: 10px;
-    }
-    .icon-btn {
-      background: #1e222a;
-      color: #cbd5e1;
-      border: 1px solid #2e3440;
-      border-radius: 6px;
-      width: 26px;
-      height: 24px;
-      font-size: 13px;
-      line-height: 1;
-      cursor: pointer;
-    }
-    .icon-btn:hover { background: #2b313d; color: #fff; }
-    .icon-btn.active { background: #1d4ed8; border-color: #3b82f6; color: #fff; }
-    .settings-panel {
-      display: none;
-      background: #1a1d24;
-      border: 1px solid #2e3440;
-      border-radius: 7px;
-      padding: 8px 10px;
-      margin-bottom: 9px;
-    }
-    .settings-panel.open { display: block; }
-    .settings-note {
-      font-size: 10.5px;
-      color: #64748b;
-      margin-top: 3px;
-      margin-bottom: 7px;
-    }
-    .field { margin-bottom: 8px; }
-    .field label {
-      display: block;
-      font-size: 11px;
-      color: #94a3b8;
-      margin-bottom: 3px;
-    }
-    .row {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-    input[type="text"], input[type="password"], input[type="number"], select {
-      background: #1e222a;
-      color: #f1f5f9;
-      border: 1px solid #2e3440;
-      border-radius: 6px;
-      padding: 5px 8px;
-      font-size: 12px;
-      outline: none;
-    }
-    input[type="text"]:focus, input[type="password"]:focus, input[type="number"]:focus, select:focus {
-      border-color: #3b82f6;
-    }
-    .grow { flex: 1; min-width: 0; }
-    .full { width: 100%; }
-    .ep-input { width: 44px; text-align: center; padding: 5px 4px; }
-    .pick-btn {
-      background: #272c36;
-      color: #e2e8f0;
-      border: 1px solid #334155;
-      border-radius: 6px;
-      padding: 5px 9px;
-      font-size: 11.5px;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .pick-btn:hover { background: #334155; }
-    .pick-btn.active { background: #1d4ed8; border-color: #3b82f6; color: #fff; }
-    .locked-pill {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      margin-top: 5px;
-      background: #172554;
-      border: 1px solid #1d4ed8;
-      color: #bfdbfe;
-      border-radius: 6px;
-      padding: 3px 8px;
-      font-size: 11px;
-    }
-    .locked-pill.show { display: flex; }
-    .locked-text {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .locked-clear {
-      background: transparent;
-      border: none;
-      color: #93c5fd;
-      cursor: pointer;
-      font-size: 13px;
-      line-height: 1;
-      padding: 0 2px;
-    }
-    .locked-clear:hover { color: #fff; }
-    .picker-panel {
-      display: none;
-      background: #1a1d24;
-      border: 1px solid #2e3440;
-      border-radius: 7px;
-      padding: 8px;
-      margin-bottom: 8px;
-    }
-    .picker-panel.open { display: block; }
-    .picker-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 11px;
-      color: #94a3b8;
-      margin-bottom: 5px;
-    }
-    .picker-head > span:last-child,
-    .picker-head > label:last-child {
-      flex-shrink: 0;
-      white-space: nowrap;
-    }
-    .picker-list {
-      display: block;
-      max-height: 160px;
-      overflow-y: auto;
-      overflow-x: hidden;
-      padding-right: 2px;
-      margin-bottom: 7px;
-    }
-    .picker-list:last-child { margin-bottom: 0; }
-    .picker-item {
-      display: block;
-      width: 100%;
-      margin-bottom: 4px;
-      background: #14161a;
-      border: 1px solid #272c36;
-      border-radius: 5px;
-      padding: 6px 8px;
-      line-height: 1.35;
-      font-size: 11.5px;
-      color: #e2e8f0;
-      cursor: pointer;
-      text-align: left;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .picker-item:last-child { margin-bottom: 0; }
-    .picker-item:hover { background: #232833; }
-    .picker-item.selected {
-      background: #1e3a8a;
-      border-color: #3b82f6;
-      color: #fff;
-    }
-    .picker-item.auto-top {
-      color: #fde68a;
-      border-color: #854d0e;
-      background: #1c1917;
-    }
-    .picker-item.auto-top:hover { background: #292524; }
-    .picker-footer {
-      display: flex;
-      justify-content: flex-end;
-      margin-top: 4px;
-      margin-bottom: 6px;
-    }
-    .link-btn {
-      background: transparent;
-      border: none;
-      color: #60a5fa;
-      font-size: 11px;
-      cursor: pointer;
-      padding: 2px 4px;
-      text-decoration: underline;
-    }
-    .link-btn:hover { color: #93c5fd; }
-    .picker-msg {
-      font-size: 11px;
-      color: #64748b;
-      padding: 4px 2px;
-    }
-    .controls {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin: 8px 0 9px;
-      background: #1a1d24;
-      padding: 7px 9px;
-      border-radius: 7px;
-      border: 1px solid #272c36;
-    }
-    .chk {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      cursor: pointer;
-      user-select: none;
-      font-size: 12px;
-      color: #cbd5e1;
-    }
-    .toggle {
-      display: inline-flex;
-      background: #111318;
-      border-radius: 6px;
-      padding: 2px;
-      border: 1px solid #2e3440;
-    }
-    .toggle button {
-      border: none;
-      background: transparent;
-      color: #94a3b8;
-      font-size: 11.5px;
-      padding: 3px 9px;
-      border-radius: 4px;
-      cursor: pointer;
-    }
-    .toggle button.active {
-      background: #2563eb;
-      color: #ffffff;
-      font-weight: 600;
-    }
-    .play-row {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 9px;
-    }
-    .play-row .primary-btn {
-      flex: 1;
-      margin-bottom: 0;
-    }
-    .queue-btn {
-      padding: 9px 11px;
-      background: #1e222a;
-      color: #e2e8f0;
-      border: 1px solid #334155;
-      border-radius: 7px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 0.12s;
-    }
-    .queue-btn:hover:not(:disabled) { background: #2b313d; color: #fff; }
-    .queue-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .history-panel {
-      display: none;
-      background: #1a1d24;
-      border: 1px solid #2e3440;
-      border-radius: 7px;
-      padding: 8px;
-      margin-bottom: 9px;
-    }
-    .history-panel.open { display: block; }
-    .history-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      background: #14161a;
-      border: 1px solid #272c36;
-      border-radius: 5px;
-      padding: 5px 7px;
-      margin-bottom: 4px;
-    }
-    .history-item:last-child { margin-bottom: 0; }
-    .history-info {
-      min-width: 0;
-      flex: 1;
-    }
-    .history-title {
-      font-size: 11.5px;
-      color: #e2e8f0;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .history-meta {
-      font-size: 10px;
-      color: #64748b;
-    }
-    .primary-btn {
-      width: 100%;
-      padding: 9px 12px;
-      background: #2563eb;
-      color: #fff;
-      border: none;
-      border-radius: 7px;
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
-      margin-bottom: 9px;
-      transition: background 0.12s;
-    }
-    .primary-btn:hover:not(:disabled) { background: #1d4ed8; }
-    .primary-btn:disabled {
-      background: #2a2f3a;
-      color: #64748b;
-      cursor: not-allowed;
-    }
-    .secondary-btn {
-      width: 100%;
-      padding: 6px 10px;
-      background: #1e222a;
-      color: #cbd5e1;
-      border: 1px solid #334155;
-      border-radius: 6px;
-      font-size: 11.5px;
-      font-weight: 500;
-      cursor: pointer;
-      margin-bottom: 9px;
-      transition: background 0.12s;
-    }
-    .secondary-btn:hover { background: #2b313d; color: #fff; }
-    .secondary-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .badge-subs { background: #3b0764; color: #e9d5ff; border: 1px solid #7e22ce66; }
-    .list-title {
-      font-size: 11px;
-      color: #94a3b8;
-      margin-bottom: 5px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-    .list-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .sort-toggle {
-      display: inline-flex;
-      background: #111318;
-      border-radius: 5px;
-      padding: 1px;
-      border: 1px solid #2e3440;
-    }
-    .sort-toggle button {
-      border: none;
-      background: transparent;
-      color: #64748b;
-      font-size: 10px;
-      padding: 2px 6px;
-      border-radius: 3px;
-      cursor: pointer;
-    }
-    .sort-toggle button.active {
-      background: #334155;
-      color: #f1f5f9;
-      font-weight: 600;
-    }
-    .badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      align-items: center;
-    }
-    .badge {
-      display: inline-block;
-      font-size: 9.5px;
-      font-weight: 600;
-      padding: 1px 5px;
-      border-radius: 4px;
-      letter-spacing: 0.2px;
-      line-height: 1.3;
-    }
-    .badge-master { background: #1e3a8a; color: #93c5fd; border: 1px solid #2563eb66; }
-    .badge-hls    { background: #312e81; color: #c7d2fe; border: 1px solid #4f46e566; }
-    .badge-size   { background: #134e4a; color: #5eead4; border: 1px solid #0d948866; }
-    .badge-new    { background: #14532d; color: #86efac; border: 1px solid #16a34a66; }
-    .badge-warn   { background: #451a03; color: #fcd34d; border: 1px solid #d9770666; }
-    .stream-age {
-      font-size: 9.5px;
-      color: #64748b;
-      margin-left: auto;
-    }
-    .hidden-toggle {
-      display: block;
-      width: 100%;
-      margin-top: 4px;
-      background: #14161a;
-      border: 1px dashed #2e3440;
-      border-radius: 5px;
-      color: #94a3b8;
-      font-size: 10.5px;
-      padding: 4px 6px;
-      cursor: pointer;
-    }
-    .hidden-toggle:hover { background: #1e222a; color: #e2e8f0; }
-    .stream-list {
-      display: block;
-      max-height: 175px;
-      overflow-y: auto;
-      overflow-x: hidden;
-      padding-right: 2px;
-    }
-    .stream-item {
-      background: #1a1d24;
-      border: 1px solid #272c36;
-      border-radius: 6px;
-      padding: 6px 8px;
-      margin-bottom: 5px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .stream-item:last-child { margin-bottom: 0; }
-    .stream-item.top {
-      border-color: #2563eb88;
-    }
-    .stream-url {
-      font-family: Consolas, monospace;
-      font-size: 11px;
-      color: #e2e8f0;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .stream-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-    }
-    .stream-ref {
-      font-size: 10.5px;
-      color: #64748b;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 240px;
-    }
-    .mini-btns {
-      display: flex;
-      gap: 4px;
-    }
-    .mini-btn {
-      background: #272c36;
-      color: #e2e8f0;
-      border: none;
-      border-radius: 4px;
-      padding: 3px 7px;
-      font-size: 10.5px;
-      cursor: pointer;
-    }
-    .mini-btn:hover { background: #334155; }
-    .mini-btn.play { background: #1d4ed8; color: #fff; }
-    .mini-btn.play:hover { background: #2563eb; }
-    .empty {
-      text-align: center;
-      color: #64748b;
-      padding: 16px 8px;
-      background: #1a1d24;
-      border-radius: 6px;
-      border: 1px dashed #2e3440;
-      font-size: 12px;
-      line-height: 1.45;
-    }
-    .status {
-      margin-top: 8px;
-      font-size: 11px;
-      color: #94a3b8;
-      min-height: 14px;
-    }
-  </style>
+  <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
-  <div class="header">
-    <div class="brand">
-      <img src="icons/icon48.png" alt="Logo" class="brand-logo" />
-      <span>Web to External Play</span>
-      <span id="statusDot" class="dot" title="Stream status"></span>
-    </div>
-    <div class="header-right">
-      <span id="siteSubBadge" class="sub-badge" style="display:none;">+ Site Sub</span>
-      <button id="historyBtn" type="button" class="pick-btn" style="padding:3px 7px; font-size:11px;" title="Recent watch history">Recent</button>
-      <button id="settingsBtn" type="button" class="icon-btn" title="Settings (Quality, SubDL key &amp; preferences)">&#9881;</button>
-    </div>
-  </div>
-  <div class="header-divider"></div>
-
-  <div id="historyPanel" class="history-panel">
-    <div class="picker-head">
-      <span>Recent videos (last 10)</span>
-      <button id="clearHistoryBtn" type="button" class="link-btn">Clear</button>
-    </div>
-    <div id="historyList" class="picker-list" style="max-height:175px; margin-bottom:0;"></div>
-  </div>
-
-  <div id="settingsPanel" class="settings-panel">
-    <div class="field" style="margin-bottom:6px;">
-      <label for="ytdlMaxSel">Max Quality (YouTube / yt-dlp)</label>
-      <select id="ytdlMaxSel" class="full">
-        <option value="2160">4K (2160p)</option>
-        <option value="1080" selected>1080p Full HD</option>
-        <option value="720">720p HD</option>
-        <option value="480">480p SD</option>
-      </select>
-    </div>
-    <div class="field" style="margin-bottom:4px;">
-      <label for="subdlKeyInput">SubDL API Key (optional, saved locally)</label>
-      <input type="password" id="subdlKeyInput" class="full" placeholder="Paste free key from subdl.com/panel/api..." />
-    </div>
-    <div class="settings-note">Optional — adds SubDL's huge Bangla &amp; TV subtitle catalog.</div>
-    <label class="chk" style="font-size:11.5px; margin-bottom:4px;">
-      <input type="checkbox" id="autoPauseChk" checked />
-      Auto-pause browser video on launch
-    </label>
-    <label class="chk" style="font-size:11.5px;">
-      <input type="checkbox" id="reuseMpvChk" />
-      Reuse open mpv window (instead of new window)
-    </label>
-    <div class="hotkey-hint">
-      Browser: <kbd>Alt+P</kbd> quick play &middot; mpv: <kbd>J</kbd> subs &middot; <kbd>Alt+q</kbd>/<kbd>F2</kbd> quality &middot; <kbd>Tab</kbd> +85s &middot; <kbd>Alt+n</kbd> dialogue boost
-    </div>
-  </div>
-
-  <div class="field">
-    <label for="titleInput">Title (auto-used for subtitles)</label>
-    <div class="row">
-      <input type="text" id="titleInput" class="grow" placeholder="Movie or show name..." />
-      <input type="number" id="seasonInput" class="ep-input" min="0" max="99" placeholder="S" title="Season (optional)" />
-      <input type="number" id="episodeInput" class="ep-input" min="0" max="999" placeholder="E" title="Episode (optional)" />
-      <button id="pickBtn" type="button" class="pick-btn" title="Choose exact movie/show & subtitle">Pick</button>
-    </div>
-    <div id="lockedPill" class="locked-pill">
-      <span id="lockedText" class="locked-text"></span>
-      <button id="lockedClear" type="button" class="locked-clear" title="Clear locked subtitle/match">&times;</button>
-    </div>
-  </div>
-
-  <div id="pickerPanel" class="picker-panel">
-    <div class="picker-head">
-      <span>1. Choose exact match</span>
-      <span id="pickerStatus" style="color:#64748b;"></span>
-    </div>
-    <div id="matchList" class="picker-list">
-      <div class="picker-msg">Searching...</div>
-    </div>
-    <div class="picker-footer">
-      <button id="keywordSubBtn" type="button" class="link-btn" title="Search OpenSubtitles directly by title keywords for rare titles">Search by name (rare)</button>
-    </div>
-    <div id="subSection" style="display:none;">
-      <div class="picker-head">
-        <span id="subSectionLabel">2. Choose subtitle</span>
-        <label class="chk" style="font-size:10.5px;">
-          <input type="checkbox" id="allLangChk" />
-          All langs
-        </label>
+  <!-- ==================== HOME VIEW ==================== -->
+  <section id="homeView" class="view" aria-label="Playback">
+    <header class="toolbar toolbar--home">
+      <div class="toolbar-leading">
+        <img src="icons/icon48.png" alt="" class="brand-icon" />
+        <h1 class="toolbar-title">Web to External Play</h1>
       </div>
-      <input type="text" id="subFilterInput" class="full" style="display:none; margin-bottom:5px; padding:4px 7px; font-size:11px;" placeholder="Filter subtitles (e.g. YIFY, BluRay, 1080)..." />
-      <div id="subPickList" class="picker-list"></div>
-    </div>
-  </div>
-
-  <div id="siteSubRow" class="field" style="display:none;">
-    <label for="siteSubSel">Captured site subtitle</label>
-    <select id="siteSubSel" class="full"></select>
-  </div>
-
-  <div class="controls">
-    <label class="chk">
-      <input type="checkbox" id="autoSubChk" checked />
-      Auto-Subs
-    </label>
-    <select id="subLangSel" title="Subtitle language (BN + EN loads both!)">
-      <option value="dual">BN + EN</option>
-      <option value="ben">BEN</option>
-      <option value="eng">ENG</option>
-      <option value="hin">HIN</option>
-      <option value="spa">SPA</option>
-      <option value="ara">ARA</option>
-      <option value="jpn">JPN</option>
-      <option value="kor">KOR</option>
-      <option value="fre">FRE</option>
-    </select>
-    <div class="toggle">
-      <button id="btnMpv" type="button" class="active">mpv</button>
-      <button id="btnPot" type="button">Pot</button>
-    </div>
-  </div>
-
-  <div class="play-row">
-    <button id="playTopBtn" class="primary-btn" disabled>Waiting for video stream...</button>
-    <button id="queueTopBtn" type="button" class="queue-btn" disabled title="Queue in running mpv window">+ Queue</button>
-  </div>
-  <button id="playPageBtn" type="button" class="secondary-btn" title="Send current page URL directly via yt-dlp (YouTube, Twitch, FB, X, Reddit, Vimeo, 1000+ sites)">&#9654; Play Page URL (YouTube / 1000+ sites)</button>
-
-  <div class="list-title">
-    <span id="streamCountLbl">Detected streams (0)</span>
-    <div class="list-actions">
-      <div class="sort-toggle" title="Sort detected streams">
-        <button id="sortBestBtn" type="button" class="active">Best</button>
-        <button id="sortNewBtn" type="button">Newest</button>
+      <div class="toolbar-trailing">
+        <button id="historyBtn" type="button" class="icon-btn" title="Recent Videos" aria-label="Recent Videos">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <polyline points="12 7 12 12 15.5 14"/>
+          </svg>
+        </button>
+        <button id="settingsBtn" type="button" class="icon-btn" title="Settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="6" x2="20" y2="6"/>
+            <circle cx="9" cy="6" r="2.2" fill="currentColor" stroke="none"/>
+            <line x1="4" y1="12" x2="20" y2="12"/>
+            <circle cx="15" cy="12" r="2.2" fill="currentColor" stroke="none"/>
+            <line x1="4" y1="18" x2="20" y2="18"/>
+            <circle cx="10" cy="18" r="2.2" fill="currentColor" stroke="none"/>
+          </svg>
+        </button>
       </div>
-      <button id="clearStreamsBtn" type="button" class="link-btn" title="Clear captured streams for this tab">Clear</button>
-    </div>
-  </div>
-  <div id="streamList" class="stream-list">
-    <div class="empty">Hit <b>Play</b> on the video page to capture<br>the <code>.m3u8</code> / video URL automatically.</div>
-  </div>
+    </header>
 
-  <div id="statusLbl" class="status"></div>
-  <a id="protocolLink" style="display:none;"></a>
+    <main class="content">
+      <!-- Primary Playback Stage -->
+      <section class="card" aria-label="Quick Play">
+        <div class="hero-head">
+          <div id="heroStatus" class="hero-status">
+            <span id="statusDot" class="status-indicator" aria-hidden="true"></span>
+            <span id="heroStatusText" class="hero-status-text">Waiting for video</span>
+          </div>
+          <span id="siteSubBadge" class="hero-sub-pill" hidden>+ Site Sub</span>
+        </div>
 
+        <div class="hero-actions">
+          <button id="playTopBtn" type="button" class="btn btn--prominent" disabled>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M8 5.5v13l11-6.5-11-6.5z"/>
+            </svg>
+            <span id="playTopLabel">Waiting for Video…</span>
+          </button>
+          <button id="queueTopBtn" type="button" class="btn btn--tinted" disabled title="Add to open mpv playlist">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            <span>Queue</span>
+          </button>
+        </div>
+
+        <div id="heroPageRow" class="hero-secondary-row">
+          <button id="playPageBtn" type="button" class="btn btn--tinted btn--block" title="Send current page URL via yt-dlp (YouTube, Twitch, Reddit, Vimeo, 1000+ sites)">
+            Play Page URL
+          </button>
+        </div>
+      </section>
+
+      <!-- Player & Subtitles Grouped Controls -->
+      <div class="list" role="region" aria-label="Playback Options">
+        <div class="list-row">
+          <span class="row-label">Player</span>
+          <div class="segmented" role="group" aria-label="External Player">
+            <button id="btnMpv" type="button" aria-pressed="true">mpv</button>
+            <button id="btnPot" type="button" aria-pressed="false">PotPlayer</button>
+          </div>
+        </div>
+
+        <div class="list-row">
+          <div class="title-row-inputs">
+            <label for="titleInput" class="visually-hidden">Movie or Show Title</label>
+            <input type="text" id="titleInput" class="inline-title-input" placeholder="Movie or show title" />
+            <button id="pickBtn" type="button" class="pick-disclosure" title="Match exact title and choose subtitle">
+              <span>Pick</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 6 15 12 9 18"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="list-row">
+          <span class="row-label">Season &amp; Ep</span>
+          <div class="stepper-pair">
+            <div class="stepper-field">
+              <label for="seasonInput" class="stepper-prefix" title="Season (optional)">S</label>
+              <input type="number" id="seasonInput" class="ep-input" min="0" max="99" placeholder="—" aria-label="Season" title="Season (optional)" />
+              <div class="stepper-btns">
+                <button type="button" class="stepper-btn" data-step-target="seasonInput" data-step="1" aria-label="Increase season" title="Increase season (Shift-click +10)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+                </button>
+                <button type="button" class="stepper-btn" data-step-target="seasonInput" data-step="-1" aria-label="Decrease season" title="Decrease season (Shift-click -10)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="stepper-field">
+              <label for="episodeInput" class="stepper-prefix" title="Episode (optional)">E</label>
+              <input type="number" id="episodeInput" class="ep-input ep-input--wide" min="0" max="9999" placeholder="—" aria-label="Episode" title="Episode (optional)" />
+              <div class="stepper-btns">
+                <button type="button" class="stepper-btn" data-step-target="episodeInput" data-step="1" aria-label="Increase episode" title="Increase episode (Shift-click +10)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+                </button>
+                <button type="button" class="stepper-btn" data-step-target="episodeInput" data-step="-1" aria-label="Decrease episode" title="Decrease episode (Shift-click -10)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="lockedPill" class="list-row locked-row" hidden>
+          <div class="locked-info">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            <span id="lockedText" class="locked-text"></span>
+          </div>
+          <div class="locked-actions">
+            <button id="lockedSendBtn" type="button" class="locked-clear locked-clear--accent" title="Send subtitle to running player now" aria-label="Send subtitle to running player">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="22" y1="2" x2="11" y2="13"/>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+            </button>
+            <button id="lockedClear" type="button" class="locked-clear" title="Clear locked subtitle" aria-label="Clear locked subtitle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="list-row">
+          <span class="row-label" id="autoSubLabel">Subtitles</span>
+          <div class="row-trailing">
+            <label for="subLangSel" class="visually-hidden">Subtitle Language</label>
+            <select id="subLangSel" class="popup-select" title="Subtitle language (BN + EN loads both)">
+              <option value="dual">BN + EN</option>
+              <option value="ben">Bangla</option>
+              <option value="eng">English</option>
+              <option value="hin">Hindi</option>
+              <option value="spa">Spanish</option>
+              <option value="ara">Arabic</option>
+              <option value="jpn">Japanese</option>
+              <option value="kor">Korean</option>
+              <option value="fre">French</option>
+            </select>
+            <button id="autoSubSwitch" type="button" class="switch" role="switch" aria-checked="true" aria-labelledby="autoSubLabel" title="Auto-fetch subtitles"></button>
+          </div>
+        </div>
+
+        <div id="siteSubRow" class="list-row" hidden>
+          <label for="siteSubSel" class="row-label">Site Subtitle</label>
+          <select id="siteSubSel" class="popup-select"></select>
+        </div>
+      </div>
+
+      <!-- Detected Streams List -->
+      <section class="group" aria-label="Detected Streams">
+        <div class="list-header">
+          <span id="streamCountLbl" class="list-header-title">Streams</span>
+          <div class="list-header-actions">
+            <div id="sortGroup" class="segmented segmented--compact" role="group" aria-label="Sort Streams" hidden>
+              <button id="sortBestBtn" type="button" aria-pressed="true">Best</button>
+              <button id="sortNewBtn" type="button" aria-pressed="false">Newest</button>
+            </div>
+            <button id="clearStreamsBtn" type="button" class="btn btn--plain" hidden>Clear</button>
+          </div>
+        </div>
+
+        <div id="streamList" class="list">
+          <div class="empty-cell">
+            <div class="empty-title">No Streams Detected</div>
+            <div class="empty-desc">Start playing the video on this page to capture it automatically, or use Play Page URL above.</div>
+          </div>
+        </div>
+      </section>
+
+      <div id="footerPageRow" class="page-url-footer" hidden>
+        <button id="playPageFooterBtn" type="button" class="btn btn--plain" title="Send current page URL via yt-dlp">
+          Play Page URL via yt-dlp
+        </button>
+      </div>
+
+      <p id="statusLbl" class="status-banner" role="status" aria-live="polite" hidden></p>
+    </main>
+  </section>
+
+  <!-- ==================== SUBTITLE PICKER VIEW ==================== -->
+  <section id="pickerView" class="view" aria-label="Choose Subtitle" hidden>
+    <header class="toolbar">
+      <div class="toolbar-leading">
+        <button id="pickerBackBtn" type="button" class="back-btn" aria-label="Back to Playback">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+          <span>Back</span>
+        </button>
+      </div>
+      <h2 class="toolbar-title">Subtitles</h2>
+      <div class="toolbar-trailing">
+        <span id="pickerStatus" class="toolbar-meta"></span>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="picker-search-stack">
+        <div class="picker-search-bar">
+          <label for="pickerTitleInput" class="visually-hidden">Search Title</label>
+          <input type="search" id="pickerTitleInput" class="field field--grow" placeholder="Movie or show title" />
+          <button id="pickerSearchBtn" type="button" class="btn btn--tinted btn--sm">Search</button>
+        </div>
+        <div class="picker-ep-bar">
+          <span class="picker-ep-label">Season &amp; Episode</span>
+          <div class="stepper-pair">
+            <div class="stepper-field">
+              <label for="pickerSeasonInput" class="stepper-prefix">S</label>
+              <input type="number" id="pickerSeasonInput" class="ep-input" min="0" max="99" placeholder="—" aria-label="Season" />
+              <div class="stepper-btns">
+                <button type="button" class="stepper-btn" data-step-target="pickerSeasonInput" data-step="1" aria-label="Increase season">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+                </button>
+                <button type="button" class="stepper-btn" data-step-target="pickerSeasonInput" data-step="-1" aria-label="Decrease season">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="stepper-field">
+              <label for="pickerEpisodeInput" class="stepper-prefix">E</label>
+              <input type="number" id="pickerEpisodeInput" class="ep-input ep-input--wide" min="0" max="9999" placeholder="—" aria-label="Episode" />
+              <div class="stepper-btns">
+                <button type="button" class="stepper-btn" data-step-target="pickerEpisodeInput" data-step="1" aria-label="Increase episode">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+                </button>
+                <button type="button" class="stepper-btn" data-step-target="pickerEpisodeInput" data-step="-1" aria-label="Decrease episode">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="group" aria-label="Title Matches">
+        <div class="list-header">
+          <span class="list-header-title">Matches</span>
+          <button id="keywordSubBtn" type="button" class="btn btn--plain" title="Search OpenSubtitles directly by title keywords">
+            Search by Keywords
+          </button>
+        </div>
+        <div id="matchList" class="list">
+          <div class="empty-cell">
+            <div class="empty-desc">Searching…</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="subSection" class="group" aria-label="Subtitle Results" hidden>
+        <div class="list-header">
+          <span id="subSectionLabel" class="list-header-title">Subtitles</span>
+          <div class="inline-switch-label">
+            <span id="allLangLabel">All Languages</span>
+            <button id="allLangSwitch" type="button" class="switch switch--sm" role="switch" aria-checked="false" aria-labelledby="allLangLabel"></button>
+          </div>
+        </div>
+        <input type="search" id="subFilterInput" class="field field--full" placeholder="Filter by release (e.g. YIFY, BluRay, 1080p)" aria-label="Filter subtitles" hidden />
+        <div id="subPickList" class="list"></div>
+      </section>
+    </main>
+  </section>
+
+  <!-- ==================== RECENT HISTORY VIEW ==================== -->
+  <section id="historyView" class="view" aria-label="Recent Videos" hidden>
+    <header class="toolbar">
+      <div class="toolbar-leading">
+        <button id="historyBackBtn" type="button" class="back-btn" aria-label="Back to Playback">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+          <span>Back</span>
+        </button>
+      </div>
+      <h2 class="toolbar-title">Recent</h2>
+      <div class="toolbar-trailing">
+        <button id="clearHistoryBtn" type="button" class="toolbar-action toolbar-action--destructive" hidden>Clear</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <section class="group">
+        <div class="list-header">
+          <span class="list-header-title">Last 10 Videos</span>
+        </div>
+        <div id="historyList" class="list"></div>
+      </section>
+    </main>
+  </section>
+
+  <!-- ==================== SETTINGS VIEW ==================== -->
+  <section id="settingsView" class="view" aria-label="Settings" hidden>
+    <header class="toolbar">
+      <div class="toolbar-leading">
+        <button id="settingsBackBtn" type="button" class="back-btn" aria-label="Back to Playback">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+          <span>Back</span>
+        </button>
+      </div>
+      <h2 class="toolbar-title">Settings</h2>
+      <div class="toolbar-trailing"></div>
+    </header>
+
+    <main class="content">
+      <section class="group">
+        <div class="list-header">
+          <span class="list-header-title">Playback</span>
+        </div>
+        <div class="list">
+          <div class="list-row">
+            <label for="ytdlMaxSel" class="row-label">Max Quality (yt-dlp)</label>
+            <select id="ytdlMaxSel" class="popup-select">
+              <option value="2160">4K (2160p)</option>
+              <option value="1080" selected>1080p HD</option>
+              <option value="720">720p HD</option>
+              <option value="480">480p SD</option>
+            </select>
+          </div>
+          <div class="list-row">
+            <span class="row-label" id="autoPauseLabel">Auto-Pause Browser Video</span>
+            <button id="autoPauseSwitch" type="button" class="switch" role="switch" aria-checked="true" aria-labelledby="autoPauseLabel"></button>
+          </div>
+          <div class="list-row">
+            <span class="row-label" id="reuseMpvLabel">Reuse Open mpv Window</span>
+            <button id="reuseMpvSwitch" type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="reuseMpvLabel"></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="group">
+        <div class="list-header">
+          <span class="list-header-title">Subtitles</span>
+        </div>
+        <div class="list">
+          <div class="list-row list-row--stacked">
+            <label for="subdlKeyInput" class="row-label">SubDL API Key</label>
+            <input type="password" id="subdlKeyInput" class="field field--full" placeholder="Optional key from subdl.com/panel/api" autocomplete="off" />
+          </div>
+        </div>
+        <p class="list-footer">Stored locally on this device to expand Bangla and TV series subtitle results.</p>
+      </section>
+
+      <section class="group">
+        <div class="list-header">
+          <span class="list-header-title">Shortcuts</span>
+        </div>
+        <div class="list">
+          <div class="list-row">
+            <span class="row-label">Quick Play Tab</span>
+            <span class="kbd-group"><kbd>Alt+P</kbd></span>
+          </div>
+          <div class="list-row">
+            <span class="row-label">Cycle Subtitles (mpv)</span>
+            <span class="kbd-group"><kbd>J</kbd></span>
+          </div>
+          <div class="list-row">
+            <span class="row-label">Switch Quality (mpv)</span>
+            <span class="kbd-group"><kbd>Alt+Q</kbd><kbd>F2</kbd></span>
+          </div>
+          <div class="list-row">
+            <span class="row-label">Skip Intro +85s (mpv)</span>
+            <span class="kbd-group"><kbd>Tab</kbd></span>
+          </div>
+          <div class="list-row">
+            <span class="row-label">Dialogue Boost (mpv)</span>
+            <span class="kbd-group"><kbd>Alt+N</kbd></span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </section>
+
+  <a id="protocolLink" hidden></a>
   <script src="popup.js"></script>
 </body>
 </html>

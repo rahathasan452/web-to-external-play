@@ -18,21 +18,22 @@ Grab pre-packaged ZIPs from the [**Releases page**](https://github.com/rahathasa
 
 | Asset | Purpose |
 | --- | --- |
-| `web-to-external-play-windows-extension-v1.0.0.zip` | Chrome / Edge / Brave / Opera MV3 extension |
-| `web-to-external-play-windows-handler-v1.0.0.zip` | Windows `mpvplay://` protocol handler + standalone GUI fallback |
-| `web-to-external-play-mpv-config-v1.0.0.zip` | Portable `mpv` cinema pack (ModernZ, thumbfast, SponsorBlock, quality switcher, Kalpurush Bangla font setup) |
-| `web-to-external-play-android-v1.0.0.zip` | Android MV3 extension for Lemur / Mises Browser |
+| `web-to-external-play-windows-extension-v1.1.0.zip` | Chrome / Edge / Brave / Opera MV3 extension |
+| `web-to-external-play-windows-handler-v1.1.0.zip` | Windows `mpvplay://` protocol handler + standalone GUI fallback |
+| `web-to-external-play-mpv-config-v1.1.0.zip` | Portable `mpv` cinema pack (ModernZ, thumbfast, SponsorBlock, quality switcher, Kalpurush Bangla font setup) |
+| `web-to-external-play-android-v1.1.0.zip` | Android MV3 extension for Lemur / Mises Browser |
 
 ---
 
 ## Features
 
 ### Desktop (Windows)
-- **Instant stream detection:** Captures `.m3u8`, `.mpd`, `.mp4`, `.mkv`, `.webm`, and `.vtt`/`.srt` by both URL and HTTP `Content-Type` (ignoring `.ts`/`.m4s` segment spam and `googlevideo` chunks).
-- **Live updates & smart labeling:** Detects source/quality switches without reloading the page, auto-clears stale iframe streams on server switches, probes `.m3u8` resolution badges (`MASTER · 1080p/720p/360p`, `+HLS Subs`), and flags **`ENCRYPTED`** obfuscated playlists immediately.
+- **Clean Apple HIG UI (Light & Dark Mode):** Follows your OS appearance automatically with focused navigation views (`Playback`, `Subtitles`, `Recent`, `Settings`), full-width title editing, and always-visible Season & Episode steppers (supports `1000+` episode series and `Shift+Click` ±10 stepping).
+- **Instant stream detection & smart quality ranking:** Captures `.m3u8`, `.mpd`, `.mp4`, `.mkv`, `.webm`, and `.vtt`/`.srt` by both URL and HTTP `Content-Type` (ignoring `.ts`/`.m4s` segment spam and `googlevideo` chunks). Automatically probes up to 8 `.m3u8` playlists to rank confirmed **Video + Audio** `MASTER` streams and highest resolutions at the top with color-coded quality tiers (**Green** Best/Video+Audio → **Blue** HD → **Amber** SD → **Red** Low/`Encrypted`).
+- **Live subtitle swap without restarting playback:** Already watching in **`mpv`** or **`PotPlayer`** with the wrong subtitle? Pick the right subtitle (or switch the captured `Site Subtitle`) in the extension and it live-injects directly into your running player—zero restart, zero seek loss.
 - **Anti-403 playback:** Preserves the exact `Referer`, `Origin`, and Chrome `User-Agent` headers on every request.
 - **Instant `mpv` launch + live subtitle injection:** Opens `mpv` immediately (`--input-ipc-server`) while downloading subtitles in the background, then attaches them live via JSON IPC (`sub-add`) with an on-screen toast.
-- **Reuse & Queue next episode:** Play inside your running `mpv` window or click **`+ Queue`** / **`+Q`** to append the next episode.
+- **Reuse & Queue next episode:** Play inside your running `mpv` window or click **`+ Queue`** / **`+`** to append the next episode.
 - **Multi-source fuzzy English & Bangla subtitles:**
   - Typo-tolerant title search across **IMDb**, **Cinemeta**, and **TVMaze**.
   - Free zero-key providers: **YIFY Subtitles**, **YTS-Subs**, **OpenSubtitles REST** (auto `.gz` decompression), **OpenSubtitles v3**, and **Gestdown / Addic7ed** (TV series), plus optional **SubDL** API key support.
@@ -70,13 +71,13 @@ winget install --id yt-dlp.yt-dlp -e
 ```
 
 ### 2. Register the `mpvplay://` Protocol Handler
-Extract `web-to-external-play-windows-handler-v1.0.0.zip` (or clone this repo), then run in PowerShell *(no admin required)*:
+Extract `web-to-external-play-windows-handler-v1.1.0.zip` (or clone this repo), then run in PowerShell *(no admin required)*:
 ```powershell
 powershell -ExecutionPolicy Bypass -File ".\handler\register_protocol.ps1"
 ```
 
 ### 3. Load the Browser Extension
-1. Extract `web-to-external-play-windows-extension-v1.0.0.zip` into a permanent folder (so `manifest.json` sits directly inside it).
+1. Extract `web-to-external-play-windows-extension-v1.1.0.zip` into a permanent folder (so `manifest.json` sits directly inside it).
 2. Open `chrome://extensions` (or `edge://extensions` / `brave://extensions`).
 3. Enable **Developer mode** → click **Load unpacked** → select the extracted folder.
 4. Pin **Web to External Play** to your toolbar.

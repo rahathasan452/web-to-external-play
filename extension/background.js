@@ -140,6 +140,7 @@ function enqueueTabUpdate(tabId, updater) {
     })
     .catch(() => {});
   writeQueues.set(tabId, next);
+  return next;
 }
 
 function recordStream(tabId, frameId, url, referer, origin, contentType, sizeBytes) {
@@ -314,6 +315,7 @@ chrome.webRequest.onErrorOccurred.addListener(cleanupReq, { urls: ["<all_urls>"]
 
 chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
   if (changeInfo.url) {
+    chrome.storage.session.remove(`${getTabKey(tabId)}_locked`).catch(() => {});
     enqueueTabUpdate(tabId, (state) => {
       state.streams = [];
       state.subs = [];
@@ -324,7 +326,7 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => {
-  chrome.storage.session.remove(getTabKey(tabId)).catch(() => {});
+  chrome.storage.session.remove([getTabKey(tabId), `${getTabKey(tabId)}_locked`]).catch(() => {});
   writeQueues.delete(tabId);
 });
 
@@ -334,8 +336,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       state.streams = [];
       state.subs = [];
       return true;
+    }).finally(() => {
+      try { sendResponse({ ok: true }); } catch {}
     });
-    sendResponse({ ok: true });
     return true;
   }
   return false;
@@ -413,6 +416,19 @@ async function triggerLaunchInTab(tabId, payload, autoPause) {
   } catch {}
 }
 
+function pickBestSiteSubUrl(subs, subLang) {
+  if (!Array.isArray(subs) || subs.length === 0) return "";
+  const score = (url) => {
+    const lower = (url || "").toLowerCase();
+    if ((subLang === "ben" || subLang === "dual") && /(bangla|bengali|[._\/-]bn[._\/-]|[._\/-]ben[._\/-])/.test(lower)) return 30;
+    if ((subLang === "eng" || subLang === "dual") && /(english|[._\/-]en[._\/-]|[._\/-]eng[._\/-])/.test(lower)) return 20;
+    if (lower.endsWith(".srt")) return 5;
+    return 1;
+  };
+  const ranked = [...subs].sort((a, b) => score(b.url) - score(a.url));
+  return ranked[0] && ranked[0].url ? ranked[0].url : "";
+}
+
 async function quickLaunchForTab(tab, override) {
   if (!tab || !tab.id) return;
   const prefs = await chrome.storage.local.get({
@@ -462,7 +478,7 @@ async function quickLaunchForTab(tab, override) {
     title,
     season: 0,
     episode: 0,
-    subUrl: mode === "stream" && state.subs && state.subs[0] ? state.subs[0].url : "",
+    subUrl: mode === "stream" ? pickBestSiteSubUrl(state.subs, prefs.subLang) : "",
     subLang: prefs.subLang,
     autoSub: Boolean(prefs.autoSub),
     player: prefs.player || "mpv"

@@ -139,6 +139,7 @@ function enqueueTabUpdate(tabId, updater) {
     })
     .catch(() => {});
   writeQueues.set(tabId, next);
+  return next;
 }
 
 function recordStream(tabId, frameId, url, referer, origin, contentType, sizeBytes) {
@@ -332,8 +333,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       state.streams = [];
       state.subs = [];
       return true;
+    }).finally(() => {
+      try { sendResponse({ ok: true }); } catch {}
     });
-    sendResponse({ ok: true });
     return true;
   }
   return false;
