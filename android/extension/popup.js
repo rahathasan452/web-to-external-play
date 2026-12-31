@@ -15,7 +15,6 @@ const settingsBackBtn = document.getElementById("settingsBackBtn");
 const heroStatus = document.getElementById("heroStatus");
 const statusDot = document.getElementById("statusDot");
 const heroStatusText = document.getElementById("heroStatusText");
-const siteSubBadge = document.getElementById("siteSubBadge");
 const playTopBtn = document.getElementById("playTopBtn");
 const playTopLabel = document.getElementById("playTopLabel");
 const playPageBtn = document.getElementById("playPageBtn");
@@ -23,13 +22,12 @@ const footerPageRow = document.getElementById("footerPageRow");
 const playPageFooterBtn = document.getElementById("playPageFooterBtn");
 
 const pMpvKt = document.getElementById("pMpvKt");
+const pMpvEx = document.getElementById("pMpvEx");
 const pMpv = document.getElementById("pMpv");
 const pMx = document.getElementById("pMx");
 const pAny = document.getElementById("pAny");
 
-const titleInput = document.getElementById("titleInput");
-const seasonInput = document.getElementById("seasonInput");
-const episodeInput = document.getElementById("episodeInput");
+const subEntrySummary = document.getElementById("subEntrySummary");
 
 const streamCountLbl = document.getElementById("streamCountLbl");
 const sortGroup = document.getElementById("sortGroup");
@@ -40,14 +38,23 @@ const streamList = document.getElementById("streamList");
 const statusLbl = document.getElementById("statusLbl");
 const intentLink = document.getElementById("intentLink");
 
-// Picker Controls
+// Picker Controls (Two-Section: Site | External)
+const tabSiteSubs = document.getElementById("tabSiteSubs");
+const tabExternalSubs = document.getElementById("tabExternalSubs");
+const siteTabPanel = document.getElementById("siteTabPanel");
+const externalTabPanel = document.getElementById("externalTabPanel");
+const siteControlsBar = document.getElementById("siteControlsBar");
+const siteLangFilter = document.getElementById("siteLangFilter");
+const siteSubFilter = document.getElementById("siteSubFilter");
+const siteListLabel = document.getElementById("siteListLabel");
+const rescanSubsBtn = document.getElementById("rescanSubsBtn");
+const siteSubList = document.getElementById("siteSubList");
+
 const pickerTitleInput = document.getElementById("pickerTitleInput");
 const pickerSeasonInput = document.getElementById("pickerSeasonInput");
 const pickerEpisodeInput = document.getElementById("pickerEpisodeInput");
 const pickerSearchBtn = document.getElementById("pickerSearchBtn");
 const pickerStatus = document.getElementById("pickerStatus");
-const siteSubsGroup = document.getElementById("siteSubsGroup");
-const siteSubsInPicker = document.getElementById("siteSubsInPicker");
 const matchList = document.getElementById("matchList");
 const keywordSubBtn = document.getElementById("keywordSubBtn");
 const subSection = document.getElementById("subSection");
@@ -61,10 +68,12 @@ const historyList = document.getElementById("historyList");
 const clearHistoryBtn = document.getElementById("clearHistoryBtn");
 const subLangSel = document.getElementById("subLangSel");
 const subdlKeyInput = document.getElementById("subdlKeyInput");
+const wyzieKeyInput = document.getElementById("wyzieKeyInput");
 const autoPauseSwitch = document.getElementById("autoPauseSwitch");
 
 const PLAYER_PACKAGES = {
   mpvkt: "live.mehiz.mpvkt",
+  mpvex: "app.marlboroadvance.mpvex",
   mpv: "is.xyz.mpv",
   mx: "com.mxtech.videoplayer.ad",
   any: ""
@@ -72,17 +81,94 @@ const PLAYER_PACKAGES = {
 
 const PLAYER_LABELS = {
   mpvkt: "mpvKt",
+  mpvex: "mpvEx",
   mpv: "mpv",
   mx: "MX Player",
   any: "Player"
 };
 
-const LANG2_MAP = {
-  eng: "en", ben: "bn", hin: "hi", spa: "es",
-  ara: "ar", jpn: "ja", kor: "ko", fre: "fr"
-};
+const LANG_DEFS = [
+  ["eng", "en", "English", ["en", "eng", "english", "en-us", "en-gb"]],
+  ["ben", "bn", "Bengali", ["bn", "ben", "bengali", "bangla"]],
+  ["ara", "ar", "Arabic", ["ar", "ara", "arabic"]],
+  ["spa", "es", "Spanish", ["es", "spa", "spanish", "espanol", "español", "es-419", "latino"]],
+  ["fre", "fr", "French", ["fr", "fre", "fra", "french", "francais", "français"]],
+  ["ger", "de", "German", ["de", "ger", "deu", "german", "deutsch"]],
+  ["por", "pt", "Portuguese", ["pt", "por", "pob", "pb", "portuguese", "portugues", "pt-br", "brazilian"]],
+  ["rus", "ru", "Russian", ["ru", "rus", "russian"]],
+  ["jpn", "ja", "Japanese", ["ja", "jp", "jpn", "japanese"]],
+  ["ita", "it", "Italian", ["it", "ita", "italian"]],
+  ["hin", "hi", "Hindi", ["hi", "hin", "hindi"]],
+  ["tur", "tr", "Turkish", ["tr", "tur", "turkish", "turkce"]],
+  ["pol", "pl", "Polish", ["pl", "pol", "polish"]],
+  ["alb", "sq", "Albanian", ["sq", "alb", "sqi", "albanian"]],
+  ["kor", "ko", "Korean", ["ko", "kr", "kor", "korean"]],
+  ["ind", "id", "Indonesian", ["id", "ind", "indonesian"]],
+  ["vie", "vi", "Vietnamese", ["vi", "vie", "vietnamese"]],
+  ["tha", "th", "Thai", ["th", "tha", "thai"]],
+  ["chi", "zh", "Chinese", ["zh", "chi", "zho", "chinese", "zh-cn", "zh-tw"]],
+  ["dut", "nl", "Dutch", ["nl", "dut", "nld", "dutch"]],
+  ["swe", "sv", "Swedish", ["sv", "swe", "swedish"]],
+  ["nor", "no", "Norwegian", ["no", "nb", "nn", "nor", "nob", "norwegian"]],
+  ["dan", "da", "Danish", ["da", "dan", "danish"]],
+  ["fin", "fi", "Finnish", ["fi", "fin", "finnish"]],
+  ["cze", "cs", "Czech", ["cs", "cz", "cze", "ces", "czech"]],
+  ["gre", "el", "Greek", ["el", "gr", "gre", "ell", "greek"]],
+  ["rum", "ro", "Romanian", ["ro", "rum", "ron", "romanian"]],
+  ["hun", "hu", "Hungarian", ["hu", "hun", "hungarian"]],
+  ["heb", "he", "Hebrew", ["he", "iw", "heb", "hebrew"]],
+  ["per", "fa", "Persian", ["fa", "per", "fas", "persian", "farsi"]],
+  ["ukr", "uk", "Ukrainian", ["uk", "ukr", "ukrainian"]],
+  ["may", "ms", "Malay", ["ms", "may", "msa", "malay"]],
+  ["tgl", "tl", "Tagalog", ["tl", "fil", "tgl", "tagalog", "filipino"]],
+  ["urd", "ur", "Urdu", ["ur", "urd", "urdu"]],
+  ["tam", "ta", "Tamil", ["ta", "tam", "tamil"]],
+  ["tel", "te", "Telugu", ["te", "tel", "telugu"]],
+  ["mal", "ml", "Malayalam", ["ml", "mal", "malayalam"]],
+  ["bul", "bg", "Bulgarian", ["bg", "bul", "bulgarian"]],
+  ["hrv", "hr", "Croatian", ["hr", "hrv", "croatian"]],
+  ["srp", "sr", "Serbian", ["sr", "srp", "scc", "serbian"]],
+  ["slo", "sk", "Slovak", ["sk", "slo", "slk", "slovak"]],
+  ["slv", "sl", "Slovenian", ["sl", "slv", "slovenian"]],
+  ["est", "et", "Estonian", ["et", "est", "estonian"]],
+  ["lav", "lv", "Latvian", ["lv", "lav", "latvian"]],
+  ["lit", "lt", "Lithuanian", ["lt", "lit", "lithuanian"]],
+  ["amh", "am", "Amharic", ["am", "amh", "amharic"]],
+  ["cat", "ca", "Catalan", ["ca", "cat", "catalan"]],
+  ["ice", "is", "Icelandic", ["is", "ice", "isl", "icelandic"]],
+  ["bos", "bs", "Bosnian", ["bs", "bos", "bosnian"]],
+  ["mac", "mk", "Macedonian", ["mk", "mac", "mkd", "macedonian"]]
+];
+
+const LANG_LOOKUP = new Map();
+const LANG2_MAP = {};
+for (const [code3, code2, name, aliases] of LANG_DEFS) {
+  const info = { lang: code3, lang2: code2, langName: name };
+  LANG2_MAP[code3] = code2;
+  LANG_LOOKUP.set(code3, info);
+  LANG_LOOKUP.set(code2, info);
+  LANG_LOOKUP.set(name.toLowerCase(), info);
+  for (const a of aliases) LANG_LOOKUP.set(a.toLowerCase(), info);
+}
+
+function normalizeLang(raw) {
+  if (!raw || typeof raw !== "string") return { lang: "und", lang2: "", langName: "Unknown" };
+  let cleaned = raw.trim().toLowerCase().replace(/\s*\((sdh|cc|hi|forced|auto)\)\s*/gi, " ").trim();
+  if (LANG_LOOKUP.has(cleaned)) return LANG_LOOKUP.get(cleaned);
+  const base = cleaned.split(/[-_\s(/]/)[0];
+  if (base && LANG_LOOKUP.has(base)) return LANG_LOOKUP.get(base);
+  for (const [, , name, aliases] of LANG_DEFS) {
+    const low = name.toLowerCase();
+    if (cleaned.includes(low)) return LANG_LOOKUP.get(low);
+    for (const a of aliases) {
+      if (a.length >= 4 && cleaned.includes(a)) return LANG_LOOKUP.get(a);
+    }
+  }
+  return { lang: "und", lang2: "", langName: raw.trim().slice(0, 20) || "Unknown" };
+}
 
 let currentView = "home";
+let pickerTab = "site";
 let selectedPlayer = "mpvkt";
 let sortMode = "best";
 let autoPauseEnabled = true;
@@ -94,6 +180,8 @@ let domStreams = [];
 let activeMatch = null;
 let isKeywordMode = false;
 let cachedMatchSubs = [];
+let siteLangUserChosen = false;
+let lastSearchedQuery = "";
 let searchSeq = 0;
 let subSeq = 0;
 let statusTimer = null;
@@ -168,7 +256,7 @@ function showView(name) {
   window.scrollTo(0, 0);
 }
 
-function makeEmptyCell(title, desc) {
+function makeEmptyCell(title, desc, actionOpts) {
   const wrap = document.createElement("div");
   wrap.className = "empty-cell";
   if (title) {
@@ -182,6 +270,14 @@ function makeEmptyCell(title, desc) {
     d.className = "empty-desc";
     d.textContent = desc;
     wrap.appendChild(d);
+  }
+  if (actionOpts && actionOpts.label && actionOpts.onClick) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn btn--tinted btn--compact empty-action";
+    btn.textContent = actionOpts.label;
+    btn.addEventListener("click", actionOpts.onClick);
+    wrap.appendChild(btn);
   }
   return wrap;
 }
@@ -226,29 +322,60 @@ function getWantedLangs() {
   return val === "dual" ? ["ben", "eng"] : [val];
 }
 
-function parseTabTitle(raw) {
+function parseUrlSeasonEpisode(rawUrl) {
+  if (!rawUrl) return { season: "", episode: "" };
+  try {
+    const u = new URL(rawUrl);
+    const qsS = u.searchParams.get("season") || u.searchParams.get("s");
+    const qsE = u.searchParams.get("episode") || u.searchParams.get("ep") || u.searchParams.get("e");
+    if (qsS && /^\d{1,2}$/.test(qsS) && qsE && /^\d{1,4}$/.test(qsE)) {
+      return { season: String(parseInt(qsS, 10)), episode: String(parseInt(qsE, 10)) };
+    }
+    const p = u.pathname;
+    const watchM = p.match(/\/(?:watch|tv|series|show|embed)\/([a-z0-9_-]+)\/(\d{1,2})\/(\d{1,4})(?:\/|$)/i);
+    if (watchM) {
+      const idSeg = watchM[1];
+      const sNum = parseInt(watchM[2], 10);
+      const eNum = parseInt(watchM[3], 10);
+      const looksYear = /^(19|20)\d{2}$/.test(idSeg);
+      if (!looksYear && sNum > 0 && sNum <= 50 && eNum > 0 && eNum <= 2500) {
+        return { season: String(sNum), episode: String(eNum) };
+      }
+    }
+    const seSlug = p.match(/(?:season[-_/]?(\d{1,2})[-_/]+(?:episode|ep)[-_/]?(\d{1,4})|[\/_-]s(\d{1,2})[\/_-]?e(\d{1,4})(?:[^0-9]|$))/i);
+    if (seSlug) {
+      const s = parseInt(seSlug[1] || seSlug[3], 10);
+      const e = parseInt(seSlug[2] || seSlug[4], 10);
+      if (s > 0 && e > 0) return { season: String(s), episode: String(e) };
+    }
+  } catch {}
+  return { season: "", episode: "" };
+}
+
+function parseTabTitle(raw, tabUrl) {
   let t = (raw || "").trim();
   let season = "";
   let episode = "";
 
   t = t.replace(/^\(\d+\)\s*/, "");
-  t = t.replace(/\s+[\|\-\u2013\u2014]\s+[^\|\-\u2013\u2014]{2,40}$/, "");
 
-  const seMatch = t.match(/\bS(\d{1,2})\s*E(\d{1,4})\b/i);
+  const seMatch = t.match(/\bS(\d{1,2})\s*[:.\-_x]?\s*E(\d{1,4})\b/i);
   const fullSeMatch = t.match(/\bSeason\s+(\d{1,2})\s*(?:Episode|Ep\.?)\s*(\d{1,4})\b/i);
   const epOnlyMatch = t.match(/\b(?:Episode|Ep\.?)\s*(\d{1,4})\b/i);
   if (seMatch) {
     season = String(parseInt(seMatch[1], 10));
     episode = String(parseInt(seMatch[2], 10));
-    t = t.replace(/[\(\[\s]*\bS\d{1,2}\s*E\d{1,4}\b.*$/i, "");
+    t = t.replace(/[\(\[\s\-\u2013\u2014:|]*\bS\d{1,2}\s*[:.\-_x]?\s*E\d{1,4}\b.*$/i, "");
   } else if (fullSeMatch) {
     season = String(parseInt(fullSeMatch[1], 10));
     episode = String(parseInt(fullSeMatch[2], 10));
-    t = t.replace(/[\(\[\s]*\bSeason\s+\d{1,2}\s*(?:Episode|Ep\.?)\s*\d{1,4}\b.*$/i, "");
+    t = t.replace(/[\(\[\s\-\u2013\u2014:|]*\bSeason\s+\d{1,2}\s*(?:Episode|Ep\.?)\s*\d{1,4}\b.*$/i, "");
   } else if (epOnlyMatch) {
     episode = String(parseInt(epOnlyMatch[1], 10));
-    t = t.replace(/[\(\[\s]*\b(?:Episode|Ep\.?)\s*\d{1,4}\b.*$/i, "");
+    t = t.replace(/[\(\[\s\-\u2013\u2014:|]*\b(?:Episode|Ep\.?)\s*\d{1,4}\b.*$/i, "");
   }
+
+  t = t.replace(/\s+[\|\-\u2013\u2014]\s+[^\|\-\u2013\u2014]{2,40}$/, "");
 
   t = t.replace(/^\s*watch\s+/i, "");
   t = t.replace(/\b(full\s+movie|online\s+free|watch\s+online|free\s+streaming|subtitles?|eng\s+sub|english|indonesian|multi\s*sub|subbed|dubbed|online|free|hd|fhd|uhd|4k|1080p|720p|480p)\b/gi, "");
@@ -259,12 +386,99 @@ function parseTabTitle(raw) {
   if (openP > closeP) {
     t = t.replace(/\([^)]*$/, "").trim();
   }
+
+  if (!season && !episode && tabUrl) {
+    const fromUrl = parseUrlSeasonEpisode(tabUrl);
+    if (fromUrl.season) season = fromUrl.season;
+    if (fromUrl.episode) episode = fromUrl.episode;
+  }
   return { title: t, season, episode };
+}
+
+function detectEpisodeMismatch(name, wantS, wantE) {
+  if (!name || !wantS || !wantE || wantS <= 0 || wantE <= 0) return null;
+  let m = name.match(/\bS(\d{1,2})\s*E(\d{1,4})\b/i);
+  if (!m) m = name.match(/(?:^|[^\d])(\d{1,2})x(\d{1,4})(?:[^\d]|$)/i);
+  if (!m) m = name.match(/\bSeason\s*(\d{1,2})\s*(?:Episode|Ep\.?)\s*(\d{1,4})\b/i);
+  if (!m) return null;
+  const fs = parseInt(m[1], 10);
+  const fe = parseInt(m[2], 10);
+  if (fs !== wantS || fe !== wantE) {
+    return `S${String(fs).padStart(2, "0")}E${String(fe).padStart(2, "0")}?`;
+  }
+  return null;
+}
+
+function extractQualityTag(text) {
+  if (!text) return "";
+  const parts = [];
+  if (/blu-?ray|bdrip|brrip/i.test(text)) parts.push("BluRay");
+  else if (/web-?dl/i.test(text)) parts.push("WEB-DL");
+  else if (/webrip|\bweb\b/i.test(text)) parts.push("WEB");
+  else if (/hdtv/i.test(text)) parts.push("HDTV");
+  else if (/hdrip/i.test(text)) parts.push("HDRip");
+  const resM = text.match(/\b(2160p|4k|1080p|720p|480p)\b/i);
+  if (resM) parts.push(resM[1].toLowerCase() === "4k" ? "4K" : resM[1].toLowerCase());
+  return parts.join(" · ");
+}
+
+function cleanSubDisplayName(raw) {
+  if (!raw || typeof raw !== "string") return "";
+  let s = raw.trim();
+  try { s = decodeURIComponent(s); } catch {}
+  s = s.replace(/\.(srt|vtt|ass|ssa|sub|gz|zip)$/i, "");
+  s = s.replace(/^\d{5,10}[_-](?=[A-Za-z])/, "");
+  return s.replace(/\s{2,}/g, " ").trim();
+}
+
+function normalizeSiteSubForUI(raw) {
+  if (!raw || !raw.url) return null;
+  const langInfo = raw.lang && raw.lang !== "und"
+    ? normalizeLang(raw.lang)
+    : normalizeLang(raw.langName || "");
+  const name = raw.name || cleanSubDisplayName(raw.label || "") || shortHost(raw.url);
+  return {
+    url: raw.url,
+    name,
+    lang: langInfo.lang,
+    lang2: langInfo.lang2,
+    langName: raw.langName && raw.langName !== "Unknown" ? raw.langName : langInfo.langName,
+    format: (raw.format || (/\.vtt(\?|$)/i.test(raw.url) ? "vtt" : (/\.ass(\?|$)/i.test(raw.url) ? "ass" : "srt"))).toLowerCase(),
+    qualityTag: raw.qualityTag || extractQualityTag(name),
+    hi: Boolean(raw.hi),
+    active: Boolean(raw.active),
+    referer: raw.referer || "",
+    ts: raw.ts || 0
+  };
+}
+
+function getNormalizedSiteSubs() {
+  return (tabState.subs || []).map(normalizeSiteSubForUI).filter(Boolean);
+}
+
+function scoreSiteSub(s, wantLang, wantS, wantE) {
+  let sc = 0;
+  const want = (wantLang || "dual").toLowerCase();
+  if (want === "dual") {
+    if (s.lang === "ben") sc += 50;
+    else if (s.lang === "eng") sc += 44;
+  } else if (s.lang === want) {
+    sc += 50;
+  } else if (s.lang === "eng") {
+    sc += 15;
+  }
+  if (s.active) sc += 16;
+  if (s.format === "srt") sc += 6;
+  else if (s.format === "vtt") sc += 4;
+  if (s.hi) sc -= 2;
+  if (detectEpisodeMismatch(s.name, wantS, wantE)) sc -= 80;
+  return sc;
 }
 
 function setPlayerUI(key) {
   selectedPlayer = Object.prototype.hasOwnProperty.call(PLAYER_PACKAGES, key) ? key : "mpvkt";
   pMpvKt.setAttribute("aria-pressed", String(selectedPlayer === "mpvkt"));
+  pMpvEx.setAttribute("aria-pressed", String(selectedPlayer === "mpvex"));
   pMpv.setAttribute("aria-pressed", String(selectedPlayer === "mpv"));
   pMx.setAttribute("aria-pressed", String(selectedPlayer === "mx"));
   pAny.setAttribute("aria-pressed", String(selectedPlayer === "any"));
@@ -346,7 +560,7 @@ async function launchStream(stream, opts = {}) {
   if (!isPage && !origin && referer) {
     try { origin = new URL(referer).origin; } catch {}
   }
-  const titleVal = (opts.title !== undefined ? opts.title : titleInput.value).trim();
+  const titleVal = (opts.title !== undefined ? opts.title : pickerTitleInput.value).trim();
 
   const intentUri = buildAndroidIntentUri(stream.url, {
     packageName: PLAYER_PACKAGES[selectedPlayer] || "",
@@ -412,50 +626,26 @@ function analyzeStream(s) {
 
   if (probed && probed.state === "encrypted") {
     return {
-      effectiveScore: -300,
-      tier: "low",
-      displayKind: rawKind,
-      pillText: "Encrypted",
-      isEncrypted: true,
-      hasVideoAndAudio: false,
-      isAudioOnly: false,
-      isRealMaster: false,
-      maxHeight: 0,
-      heights: [],
-      hasSubs: false
+      effectiveScore: -300, tier: "low", displayKind: rawKind, pillText: "Encrypted",
+      isEncrypted: true, hasVideoAndAudio: false, isAudioOnly: false, isRealMaster: false,
+      maxHeight: 0, heights: [], hasSubs: false
     };
   }
 
   const isAudioOnly = Boolean(s.isAudio || (probed && probed.state === "done" && probed.isAudioOnly));
   if (isAudioOnly) {
     return {
-      effectiveScore: -200,
-      tier: "muted",
-      displayKind: "AUDIO",
-      pillText: "Audio Only",
-      isEncrypted: false,
-      hasVideoAndAudio: false,
-      isAudioOnly: true,
-      isRealMaster: false,
-      maxHeight: 0,
-      heights: [],
-      hasSubs: false
+      effectiveScore: -200, tier: "muted", displayKind: "AUDIO", pillText: "Audio Only",
+      isEncrypted: false, hasVideoAndAudio: false, isAudioOnly: true, isRealMaster: false,
+      maxHeight: 0, heights: [], hasSubs: false
     };
   }
 
   if (s.isJunk) {
     return {
-      effectiveScore: -180,
-      tier: "muted",
-      displayKind: rawKind,
-      pillText: "Short Clip",
-      isEncrypted: false,
-      hasVideoAndAudio: false,
-      isAudioOnly: false,
-      isRealMaster: false,
-      maxHeight: 0,
-      heights: [],
-      hasSubs: false
+      effectiveScore: -180, tier: "muted", displayKind: rawKind, pillText: "Short Clip",
+      isEncrypted: false, hasVideoAndAudio: false, isAudioOnly: false, isRealMaster: false,
+      maxHeight: 0, heights: [], hasSubs: false
     };
   }
 
@@ -502,39 +692,20 @@ function analyzeStream(s) {
   else if (maxHeight > 0 && maxHeight <= 240) score -= 35;
 
   let tier = "good";
-  if (maxHeight > 0 && maxHeight <= 240) {
-    tier = "low";
-  } else if (isRealMaster && (maxHeight >= 720 || heights.length >= 2 || maxHeight === 0)) {
-    tier = "best";
-  } else if (hasVideoAndAudio && (maxHeight >= 1080 || (isDirectVideo && s.sizeBytes >= 50 * 1024 * 1024))) {
-    tier = "best";
-  } else if (maxHeight >= 720 || displayKind === "MASTER" || rawKind === "DASH" || (isDirectVideo && s.sizeBytes >= 10 * 1024 * 1024)) {
-    tier = "good";
-  } else if ((maxHeight > 0 && maxHeight <= 480) || isMediaPlaylist || displayKind === "HLS") {
-    tier = "mid";
-  } else {
-    tier = "good";
-  }
+  if (maxHeight > 0 && maxHeight <= 240) tier = "low";
+  else if (isRealMaster && (maxHeight >= 720 || heights.length >= 2 || maxHeight === 0)) tier = "best";
+  else if (hasVideoAndAudio && (maxHeight >= 1080 || (isDirectVideo && s.sizeBytes >= 50 * 1024 * 1024))) tier = "best";
+  else if (maxHeight >= 720 || displayKind === "MASTER" || rawKind === "DASH" || (isDirectVideo && s.sizeBytes >= 10 * 1024 * 1024)) tier = "good";
+  else if ((maxHeight > 0 && maxHeight <= 480) || isMediaPlaylist || displayKind === "HLS") tier = "mid";
 
   let pillText = displayKind;
-  if (heights.length > 0) {
-    pillText = `${displayKind} ${heights.slice(0, 3).map((h) => `${h}p`).join("/")}`;
-  } else if (s.quality && !displayKind.includes(s.quality)) {
-    pillText = `${displayKind} ${s.quality}`;
-  }
+  if (heights.length > 0) pillText = `${displayKind} ${heights.slice(0, 3).map((h) => `${h}p`).join("/")}`;
+  else if (s.quality && !displayKind.includes(s.quality)) pillText = `${displayKind} ${s.quality}`;
 
   return {
-    effectiveScore: score,
-    tier,
-    displayKind,
-    pillText,
-    isEncrypted: false,
-    hasVideoAndAudio,
-    isAudioOnly: false,
-    isRealMaster,
-    maxHeight,
-    heights,
-    hasSubs
+    effectiveScore: score, tier, displayKind, pillText,
+    isEncrypted: false, hasVideoAndAudio, isAudioOnly: false, isRealMaster,
+    maxHeight, heights, hasSubs
   };
 }
 
@@ -576,6 +747,38 @@ function setHeroState(kind, text) {
   heroStatusText.textContent = text;
 }
 
+function renderSiteSubsSummary() {
+  const subs = getNormalizedSiteSubs();
+  const count = subs.length;
+  tabSiteSubs.textContent = count > 0 ? `Site (${count})` : "Site";
+
+  if (count === 0) {
+    subEntrySummary.textContent = "Site & External";
+  } else {
+    const want = getWantedLangs();
+    const byLang = new Map();
+    for (const s of subs) {
+      const key = s.lang || "und";
+      byLang.set(key, (byLang.get(key) || 0) + 1);
+    }
+    const preferredParts = [];
+    for (const l of want) {
+      if (byLang.has(l)) preferredParts.push(`${byLang.get(l)} ${normalizeLang(l).langName}`);
+    }
+    if (preferredParts.length > 0 && byLang.size > preferredParts.length) {
+      subEntrySummary.textContent = `${preferredParts.join(", ")} · ${count} site`;
+    } else if (preferredParts.length > 0) {
+      subEntrySummary.textContent = `${preferredParts.join(", ")} (site)`;
+    } else {
+      subEntrySummary.textContent = `${count} site version${count === 1 ? "" : "s"}`;
+    }
+  }
+
+  if (currentView === "picker" && pickerTab === "site") {
+    renderSiteSubsTab();
+  }
+}
+
 function renderStreams() {
   const all = getAllStreamsMerged();
   const mainStreams = all.filter((s) => {
@@ -596,7 +799,7 @@ function renderStreams() {
 
   sortGroup.hidden = all.length < 2;
   clearStreamsBtn.hidden = all.length === 0;
-  siteSubBadge.hidden = !(tabState.subs && tabState.subs.length > 0);
+  renderSiteSubsSummary();
 
   const label = PLAYER_LABELS[selectedPlayer];
   const hasHttpTab = Boolean(activeTab && activeTab.url && /^https?:\/\//i.test(activeTab.url));
@@ -777,6 +980,32 @@ function renderStreams() {
     .forEach((s) => probeMasterPlaylist(s));
 }
 
+function extractHlsSubtitlesFromText(text, baseUrl, referer) {
+  const out = [];
+  if (!text || !text.includes("#EXT-X-MEDIA")) return out;
+  for (const line of text.split(/\r?\n/)) {
+    if (!/^#EXT-X-MEDIA:/i.test(line) || !/TYPE=SUBTITLES/i.test(line)) continue;
+    const uriM = line.match(/URI="([^"]+)"/i);
+    if (!uriM || !uriM[1]) continue;
+    try {
+      const abs = new URL(uriM[1], baseUrl).href;
+      const nameM = line.match(/NAME="([^"]+)"/i);
+      const langM = line.match(/LANGUAGE="([^"]+)"/i);
+      out.push({
+        url: abs,
+        label: (nameM && nameM[1]) || "",
+        lang: (langM && langM[1]) || "",
+        format: /\.vtt(\?|$)/i.test(abs) ? "vtt" : (/\.srt(\?|$)/i.test(abs) ? "srt" : "hls"),
+        qualityTag: "HLS",
+        hi: /SDH|CC|HEARING/i.test((nameM && nameM[1]) || ""),
+        referer: referer || baseUrl,
+        originType: "hls"
+      });
+    } catch {}
+  }
+  return out;
+}
+
 async function probeMasterPlaylist(stream) {
   if (!stream || !stream.url || probedCache.has(stream.url)) return;
   probedCache.set(stream.url, { state: "pending", heights: [], hasSubs: false, isRealMaster: false, isMediaPlaylist: false, hasAudio: false, isAudioOnly: false });
@@ -810,7 +1039,8 @@ async function probeMasterPlaylist(stream) {
       if (Number.isFinite(h) && h > 0) set.add(h);
     }
     const heights = Array.from(set).sort((a, b) => b - a);
-    const hasSubs = /#EXT-X-MEDIA:[^\r\n]*TYPE=SUBTITLES/i.test(text);
+    const hlsSubs = extractHlsSubtitlesFromText(text, stream.url, stream.referer || "");
+    const hasSubs = hlsSubs.length > 0 || /#EXT-X-MEDIA:[^\r\n]*TYPE=SUBTITLES/i.test(text);
     const hasSeparateAudio = /#EXT-X-MEDIA:[^\r\n]*TYPE=AUDIO/i.test(text);
     const hasMuxedAudio = /CODECS="[^"]*(mp4a|ac-3|ec-3|opus|aac)/i.test(text);
     const hasVideoCodec = /CODECS="[^"]*(avc1|hvc1|hev1|vp09|av01|mp4v)/i.test(text);
@@ -819,6 +1049,16 @@ async function probeMasterPlaylist(stream) {
     const hasAudio = !isAudioOnly && (isRealMaster || hasSeparateAudio || hasMuxedAudio);
 
     probedCache.set(stream.url, { state: "done", heights, hasSubs, isRealMaster, isMediaPlaylist, hasAudio, isAudioOnly });
+
+    if (hlsSubs.length > 0 && activeTab && activeTab.id) {
+      chrome.runtime.sendMessage({
+        action: "recordSiteSubs",
+        tabId: activeTab.id,
+        subs: hlsSubs,
+        frameUrl: stream.referer || stream.url
+      }).catch(() => {});
+    }
+
     renderStreams();
   } catch {
     probedCache.set(stream.url, { state: "fail", heights: [], hasSubs: false, isRealMaster: false, isMediaPlaylist: false, hasAudio: false, isAudioOnly: false });
@@ -833,22 +1073,56 @@ async function scanDomVideos() {
     const results = await chrome.scripting.executeScript({
       target: { tabId: activeTab.id, allFrames: true },
       func: () => {
-        const found = [];
-        const add = (src) => {
+        const videos = [];
+        const subs = [];
+        const addVid = (src) => {
           if (!src || !/^https?:\/\//i.test(src)) return;
-          found.push({ url: src, referer: location.href, origin: location.origin });
+          videos.push({ url: src, referer: location.href, origin: location.origin });
         };
+        const thumbRe = /(thumb(?:nail)?s?|sprites?|storyboards?|trickplay|previews?|chapters?|metadata)/i;
         document.querySelectorAll("video").forEach((v) => {
-          add(v.currentSrc || v.src);
-          v.querySelectorAll("source").forEach((s) => add(s.src));
+          addVid(v.currentSrc || v.src);
+          v.querySelectorAll("source").forEach((s) => addVid(s.src));
         });
-        return found;
+        document.querySelectorAll("track").forEach((t) => {
+          const kind = (t.kind || "").toLowerCase();
+          if (kind && kind !== "subtitles" && kind !== "captions") return;
+          const raw = t.getAttribute("src") || t.src || "";
+          if (!raw) return;
+          try {
+            const abs = new URL(raw, location.href).href;
+            if (!/^https?:\/\//i.test(abs) || thumbRe.test(abs)) return;
+            subs.push({
+              url: abs,
+              label: (t.label || "").trim(),
+              lang: (t.srclang || "").trim(),
+              referer: location.href,
+              originType: "dom-track",
+              active: Boolean(t.default)
+            });
+          } catch {}
+        });
+        try {
+          const entries = performance.getEntriesByType("resource") || [];
+          for (const e of entries) {
+            const u = e && e.name ? String(e.name) : "";
+            if (!/^https?:\/\//i.test(u) || thumbRe.test(u)) continue;
+            if (/\.(srt|vtt|ass|ssa)(\?|#|$)/i.test(u)) {
+              subs.push({ url: u, label: "", lang: "", referer: location.href, originType: "perf", active: true });
+            }
+          }
+        } catch {}
+        return { videos, subs };
       }
     });
+
     const collected = [];
     const seen = new Set();
+    const foundSubs = [];
     for (const r of (results || [])) {
-      for (const item of (r && Array.isArray(r.result) ? r.result : [])) {
+      const payload = r && r.result ? r.result : null;
+      if (!payload) continue;
+      for (const item of (Array.isArray(payload.videos) ? payload.videos : [])) {
         if (!item.url || seen.has(item.url) || /googlevideo\.com\/videoplayback/i.test(item.url)) continue;
         seen.add(item.url);
         const isJunk = /(\/intro|\/trailer|\/teaser|\/promo)/i.test(item.url);
@@ -865,14 +1139,25 @@ async function scanDomVideos() {
           ts: Date.now()
         });
       }
+      for (const sub of (Array.isArray(payload.subs) ? payload.subs : [])) {
+        if (sub && sub.url) foundSubs.push(sub);
+      }
     }
     domStreams = collected;
+    if (foundSubs.length > 0 && activeTab && activeTab.id) {
+      chrome.runtime.sendMessage({
+        action: "recordSiteSubs",
+        tabId: activeTab.id,
+        subs: foundSubs,
+        frameUrl: activeTab.url || ""
+      }).catch(() => {});
+    }
     if (collected.length > 0) renderStreams();
   } catch {}
 }
 
 async function triggerSubtitleDownload(url, suggestedName) {
-  const safeName = (suggestedName || "subtitle.srt").replace(/[\\/:*?"<>|]/g, "_");
+  const safeName = (suggestedName || "subtitle.srt").replace(/[\\/:*?"<>|]/g, " ").replace(/\s{2,}/g, " ").trim();
   try {
     if (chrome.downloads && chrome.downloads.download) {
       await chrome.downloads.download({ url, filename: safeName, saveAs: false });
@@ -896,67 +1181,109 @@ async function triggerSubtitleDownload(url, suggestedName) {
   }
 }
 
-function renderSiteSubsInPicker() {
-  siteSubsInPicker.innerHTML = "";
-  const subs = tabState.subs || [];
-  siteSubsGroup.hidden = subs.length === 0;
-  subs.slice(0, 4).forEach((s, i) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "list-row";
+function setPickerTab(tab) {
+  pickerTab = tab === "external" ? "external" : "site";
+  const isSite = pickerTab === "site";
+  tabSiteSubs.setAttribute("aria-selected", String(isSite));
+  tabSiteSubs.setAttribute("aria-pressed", String(isSite));
+  tabExternalSubs.setAttribute("aria-selected", String(!isSite));
+  tabExternalSubs.setAttribute("aria-pressed", String(!isSite));
+  siteTabPanel.hidden = !isSite;
+  externalTabPanel.hidden = isSite;
 
-    const main = document.createElement("div");
-    main.className = "picker-row-main";
-
-    const ext = /\.vtt(\?|$)/i.test(s.url) ? ".vtt" : ".srt";
-    const t = document.createElement("div");
-    t.className = "picker-row-title";
-    t.textContent = shortHost(s.url);
-
-    const sub = document.createElement("div");
-    sub.className = "picker-row-sub";
-    sub.textContent = `Site Subtitle #${i + 1} · ${ext}`;
-
-    main.appendChild(t);
-    main.appendChild(sub);
-    btn.appendChild(main);
-    btn.appendChild(ICONS.download());
-    btn.addEventListener("click", () => {
-      triggerSubtitleDownload(s.url, `site_sub_${i + 1}${ext}`);
-    });
-    siteSubsInPicker.appendChild(btn);
-  });
+  if (isSite) {
+    renderSiteSubsTab();
+  } else {
+    const curQ = pickerTitleInput.value.trim();
+    const hasCached = lastSearchedQuery && curQ === lastSearchedQuery && matchList.querySelector("button.list-row");
+    if (!hasCached) searchMatches();
+  }
 }
 
-function renderSubPickList() {
-  renderSiteSubsInPicker();
-  subPickList.innerHTML = "";
-  if (!activeMatch && !isKeywordMode) return;
+function renderSiteSubsTab() {
+  const subs = getNormalizedSiteSubs();
+  siteSubList.innerHTML = "";
 
-  const wanted = getWantedLangs();
-  const wanted2 = wanted.map((l) => LANG2_MAP[l] || l);
-  let filtered = allLangsEnabled
-    ? cachedMatchSubs
-    : cachedMatchSubs.filter((s) => wanted.includes(s.lang) || wanted2.includes(s.lang2));
-
-  subFilterInput.hidden = !(filtered.length > 5 || subFilterInput.value.trim());
-  const qFilter = subFilterInput.value.trim().toLowerCase();
-  if (qFilter) {
-    filtered = filtered.filter((s) => `${s.source} ${s.lang} ${s.name}`.toLowerCase().includes(qFilter));
-  }
-
-  const shown = filtered.slice(0, 40);
-  if (shown.length === 0) {
-    subSectionLabel.textContent = "Download Subtitle (0)";
-    const msg = qFilter
-      ? `No subtitles match "${subFilterInput.value.trim()}".`
-      : `No ${wanted.join("/")} subtitles found. Turn on All or try Search by Keywords.`;
-    subPickList.appendChild(makeEmptyCell("", msg));
+  if (subs.length === 0) {
+    siteControlsBar.hidden = true;
+    siteListLabel.textContent = "From This Site";
+    pickerStatus.textContent = "0 captured";
+    siteSubList.appendChild(makeEmptyCell(
+      "No Website Subtitles Yet",
+      "Play the video or open its subtitle menu on the page, or search external providers.",
+      { label: "Search External Subtitles", onClick: () => setPickerTab("external") }
+    ));
     return;
   }
-  subSectionLabel.textContent = `Download Subtitle (${shown.length})`;
 
-  shown.forEach((sub, idx) => {
+  siteControlsBar.hidden = false;
+  const langCounts = new Map();
+  for (const s of subs) {
+    const key = s.lang || "und";
+    const cur = langCounts.get(key) || { lang: key, langName: s.langName || "Unknown", count: 0 };
+    cur.count++;
+    langCounts.set(key, cur);
+  }
+
+  const wanted = getWantedLangs();
+  const langList = Array.from(langCounts.values()).sort((a, b) => {
+    const aWant = wanted.indexOf(a.lang);
+    const bWant = wanted.indexOf(b.lang);
+    if (aWant !== -1 && bWant === -1) return -1;
+    if (bWant !== -1 && aWant === -1) return 1;
+    if (aWant !== -1 && bWant !== -1) return aWant - bWant;
+    if (a.lang === "und" && b.lang !== "und") return 1;
+    if (b.lang === "und" && a.lang !== "und") return -1;
+    return b.count - a.count || a.langName.localeCompare(b.langName);
+  });
+
+  const prevVal = siteLangUserChosen ? siteLangFilter.value : null;
+  siteLangFilter.innerHTML = "";
+
+  const allOpt = document.createElement("option");
+  allOpt.value = "all";
+  allOpt.textContent = `All Languages (${subs.length})`;
+  siteLangFilter.appendChild(allOpt);
+  for (const g of langList) {
+    const opt = document.createElement("option");
+    opt.value = g.lang;
+    opt.textContent = `${g.langName} (${g.count})`;
+    siteLangFilter.appendChild(opt);
+  }
+
+  if (prevVal && Array.from(siteLangFilter.options).some((o) => o.value === prevVal)) {
+    siteLangFilter.value = prevVal;
+  } else {
+    let autoVal = "all";
+    for (const l of wanted) {
+      if (langCounts.has(l)) { autoVal = l; break; }
+    }
+    if (autoVal === "all" && langList.length === 1) autoVal = langList[0].lang;
+    siteLangFilter.value = autoVal;
+  }
+
+  const selectedLang = siteLangFilter.value;
+  const qFilter = siteSubFilter.value.trim().toLowerCase();
+  const sVal = parseInt(pickerSeasonInput.value, 10) || 0;
+  const eVal = parseInt(pickerEpisodeInput.value, 10) || 0;
+
+  let filtered = selectedLang === "all" ? subs : subs.filter((s) => (s.lang || "und") === selectedLang);
+  if (qFilter) {
+    filtered = filtered.filter((s) => `${s.name} ${s.langName} ${s.qualityTag} ${s.format}`.toLowerCase().includes(qFilter));
+  }
+  filtered.sort((a, b) => scoreSiteSub(b, subLangSel.value, sVal, eVal) - scoreSiteSub(a, subLangSel.value, sVal, eVal) || a.name.localeCompare(b.name));
+
+  const shown = filtered.slice(0, 80);
+  siteListLabel.textContent = `From This Site (${filtered.length})`;
+  pickerStatus.textContent = `${filtered.length} found`;
+
+  if (shown.length === 0) {
+    siteSubList.appendChild(makeEmptyCell("", `No website subtitles match "${siteSubFilter.value.trim()}".`));
+    return;
+  }
+
+  shown.forEach((sub) => {
+    const mismatch = detectEpisodeMismatch(sub.name, sVal, eVal);
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "list-row";
@@ -969,20 +1296,100 @@ function renderSubPickList() {
     titleEl.textContent = sub.name;
     titleEl.title = sub.name;
 
-    const extLabel = sub.isZip ? "ZIP" : (sub.isGz ? "GZ" : ".srt");
-    const subEl = document.createElement("div");
-    subEl.className = "picker-row-sub";
-    subEl.textContent = `${sub.source} · ${sub.lang.toUpperCase()} · ${extLabel}`;
+    const metaRow = document.createElement("div");
+    metaRow.className = "sub-meta-row";
+    const addBadge = (text, cls) => {
+      const sp = document.createElement("span");
+      sp.className = `sub-badge${cls ? ` ${cls}` : ""}`;
+      sp.textContent = text;
+      metaRow.appendChild(sp);
+    };
+    if (sub.langName && sub.langName !== "Unknown") addBadge(sub.langName, "sub-badge--lang");
+    if (sub.qualityTag) addBadge(sub.qualityTag);
+    if (sub.format) addBadge(sub.format.toUpperCase());
+    if (sub.hi) addBadge("HI");
+    if (sub.active) addBadge("Active", "sub-badge--active");
+    if (mismatch) addBadge(mismatch, "sub-badge--warn");
 
     main.appendChild(titleEl);
-    main.appendChild(subEl);
+    main.appendChild(metaRow);
+    btn.appendChild(main);
+    btn.appendChild(ICONS.download());
+    btn.addEventListener("click", () => {
+      const ext = /^(vtt|ass|ssa)$/i.test(sub.format) ? `.${sub.format}` : ".srt";
+      const tag = sub.lang2 ? `[${sub.lang2.toUpperCase()}] ` : "";
+      triggerSubtitleDownload(sub.url, `${tag}${sub.name}${ext}`);
+    });
+    siteSubList.appendChild(btn);
+  });
+}
+
+function renderSubPickList() {
+  subPickList.innerHTML = "";
+  if (!activeMatch && !isKeywordMode) return;
+
+  const sVal = parseInt(pickerSeasonInput.value, 10) || 0;
+  const eVal = parseInt(pickerEpisodeInput.value, 10) || 0;
+  const wanted = getWantedLangs();
+  const wanted2 = wanted.map((l) => LANG2_MAP[l] || l);
+  let filtered = allLangsEnabled
+    ? cachedMatchSubs
+    : cachedMatchSubs.filter((s) => wanted.includes(s.lang) || (s.lang2 && wanted2.includes(s.lang2)));
+
+  subFilterInput.hidden = !(filtered.length > 5 || subFilterInput.value.trim());
+  const qFilter = subFilterInput.value.trim().toLowerCase();
+  if (qFilter) {
+    filtered = filtered.filter((s) => `${s.source} ${s.lang} ${s.langName} ${s.name}`.toLowerCase().includes(qFilter));
+  }
+
+  const shown = filtered.slice(0, 50);
+  if (shown.length === 0) {
+    subSectionLabel.textContent = "Download Subtitle (0)";
+    const msg = qFilter
+      ? `No subtitles match "${subFilterInput.value.trim()}".`
+      : `No ${wanted.join("/")} subtitles found. Turn on All or try Search by Keywords.`;
+    subPickList.appendChild(makeEmptyCell("", msg));
+    return;
+  }
+  subSectionLabel.textContent = `Download Subtitle (${shown.length})`;
+
+  shown.forEach((sub) => {
+    const mismatch = activeMatch && activeMatch.type === "series" ? detectEpisodeMismatch(sub.name, sVal, eVal) : null;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "list-row";
+
+    const main = document.createElement("div");
+    main.className = "picker-row-main";
+
+    const titleEl = document.createElement("div");
+    titleEl.className = "picker-row-title";
+    titleEl.textContent = sub.name;
+    titleEl.title = sub.name;
+
+    const metaRow = document.createElement("div");
+    metaRow.className = "sub-meta-row";
+    const addBadge = (text, cls) => {
+      const sp = document.createElement("span");
+      sp.className = `sub-badge${cls ? ` ${cls}` : ""}`;
+      sp.textContent = text;
+      metaRow.appendChild(sp);
+    };
+    addBadge(sub.langName && sub.langName !== "Unknown" ? sub.langName : sub.lang.toUpperCase(), "sub-badge--lang");
+    addBadge(sub.source);
+    if (sub.qualityTag) addBadge(sub.qualityTag);
+    if (sub.hi) addBadge("HI");
+    if (mismatch) addBadge(mismatch, "sub-badge--warn");
+
+    main.appendChild(titleEl);
+    main.appendChild(metaRow);
     btn.appendChild(main);
     btn.appendChild(ICONS.download());
 
     btn.addEventListener("click", () => {
-      const base = (activeMatch ? activeMatch.name : (titleInput.value.trim() || "sub")).replace(/\s+/g, "_");
+      const tag = sub.lang2 ? `[${sub.lang2.toUpperCase()}] ` : "";
       const ext = sub.isZip ? ".zip" : (sub.isGz ? ".srt.gz" : ".srt");
-      triggerSubtitleDownload(sub.url, `${base}_${sub.lang}_${idx + 1}${ext}`);
+      triggerSubtitleDownload(sub.url, `${tag}${sub.name}${ext}`);
     });
     subPickList.appendChild(btn);
   });
@@ -998,33 +1405,71 @@ async function fetchOsV3(match, sNum, eNum) {
     const data = await r.json();
     return (Array.isArray(data.subtitles) ? data.subtitles : [])
       .filter((s) => s && s.url)
-      .map((s) => ({
-        source: "OS-v3", lang: (s.lang || "und").toLowerCase(), lang2: "",
-        name: `ID ${s.id}`, downloads: 0, url: s.url, isZip: false, isGz: false, priority: 0
-      }));
+      .map((s) => {
+        const langInfo = normalizeLang(s.lang || "");
+        const rawName = s.subtitleFileName || s.movieReleaseName || `${match.name} (${s.releaseFormat || "OpenSubtitles"})`;
+        const name = cleanSubDisplayName(rawName) || rawName;
+        const idM = String(s.url).match(/\/file\/(\d+)/);
+        return {
+          source: "OpenSubtitles", lang: langInfo.lang, lang2: langInfo.lang2, langName: langInfo.langName,
+          name, qualityTag: extractQualityTag(name) || (s.releaseFormat || ""),
+          hi: /\b(sdh|hi|cc)\b/i.test(rawName), downloads: 0, url: s.url,
+          dedupeKey: idM ? `os:${idM[1]}` : s.url, isZip: false, isGz: false, priority: 1
+        };
+      });
   } catch { return []; }
 }
 
-async function fetchGestdown(showName, sNum, eNum, lang3) {
+function findBestGestdownShow(shows, showName, year) {
+  if (!Array.isArray(shows) || shows.length === 0 || !showName) return null;
+  const normTarget = showName.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const slugTarget = showName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  let best = null;
+  let bestScore = -1;
+  for (const sh of shows) {
+    if (!sh || !sh.id || !sh.name) continue;
+    const rawName = String(sh.name).trim();
+    const noYear = rawName.replace(/\s*\((?:19|20)\d{2}\)\s*$/, "").trim();
+    const normName = noYear.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    let sc = 0;
+    if (normName === normTarget) sc += 100;
+    else if (sh.slug && String(sh.slug).toLowerCase() === slugTarget) sc += 95;
+    else if (normName.startsWith(`${normTarget} `)) sc += 35;
+    else if (normName.includes(normTarget)) sc += 15;
+    else continue;
+    if (year && rawName.includes(`(${year})`)) sc += 30;
+    else if (!year && rawName === noYear) sc += 10;
+    if (sc > bestScore) { bestScore = sc; best = sh; }
+  }
+  return bestScore >= 90 ? best : null;
+}
+
+async function fetchGestdown(match, sNum, eNum, lang3) {
   try {
     const lang2 = LANG2_MAP[lang3] || "en";
-    const sr = await fetch(`https://api.gestdown.info/shows/search/${encodeURIComponent(showName)}`);
+    const sr = await fetch(`https://api.gestdown.info/shows/search/${encodeURIComponent(match.name)}`);
     if (!sr.ok) return [];
     const sd = await sr.json();
-    const show = sd && Array.isArray(sd.shows) && sd.shows[0];
+    const show = findBestGestdownShow(sd && sd.shows, match.name, match.year || "");
     if (!show || !show.id) return [];
     const gr = await fetch(`https://api.gestdown.info/subtitles/get/${show.id}/${sNum}/${eNum}/${lang2}`);
     if (!gr.ok) return [];
     const gd = await gr.json();
+    const seTag = `S${String(sNum).padStart(2, "0")}E${String(eNum).padStart(2, "0")}`;
+    const langInfo = normalizeLang(lang3);
     return (Array.isArray(gd.matchingSubtitles) ? gd.matchingSubtitles : [])
       .filter((s) => s && s.subtitleId)
-      .map((s) => ({
-        source: "Addic7ed", lang: lang3, lang2,
-        name: s.version || s.release || show.name,
-        downloads: parseInt(s.downloadCount, 10) || 0,
-        url: `https://api.gestdown.info/subtitles/download/${s.subtitleId}`,
-        isZip: false, isGz: false, priority: 0
-      }));
+      .map((s) => {
+        const ver = s.version || s.release || "WEB";
+        const name = cleanSubDisplayName(`${show.name} ${seTag} ${ver}`);
+        return {
+          source: "Addic7ed", lang: langInfo.lang, lang2: langInfo.lang2, langName: langInfo.langName,
+          name, qualityTag: extractQualityTag(ver), hi: Boolean(s.hearingImpaired),
+          downloads: parseInt(s.downloadCount, 10) || 0,
+          url: `https://api.gestdown.info/subtitles/download/${s.subtitleId}`,
+          dedupeKey: `add:${s.subtitleId}`, isZip: false, isGz: false, priority: 0
+        };
+      });
   } catch { return []; }
 }
 
@@ -1037,13 +1482,19 @@ async function fetchOsRest(url) {
     return arr
       .filter((s) => s && s.SubDownloadLink)
       .sort((a, b) => (parseInt(b.SubDownloadsCnt, 10) || 0) - (parseInt(a.SubDownloadsCnt, 10) || 0))
-      .map((s) => ({
-        source: "OS", lang: (s.SubLanguageID || "und").toLowerCase(),
-        lang2: (s.ISO639 || "").toLowerCase(),
-        name: s.SubFileName || s.MovieReleaseName || `ID ${s.IDSubtitleFile}`,
-        downloads: parseInt(s.SubDownloadsCnt, 10) || 0,
-        url: s.SubDownloadLink, isZip: false, isGz: true, priority: 2
-      }));
+      .map((s) => {
+        const langInfo = normalizeLang(s.SubLanguageID || s.ISO639 || "");
+        const rawName = s.SubFileName || s.MovieReleaseName || `Subtitle ${s.IDSubtitleFile}`;
+        const name = cleanSubDisplayName(rawName) || rawName;
+        return {
+          source: "OpenSubtitles", lang: langInfo.lang, lang2: langInfo.lang2, langName: langInfo.langName,
+          name, qualityTag: extractQualityTag(name),
+          hi: s.SubHearingImpaired === "1" || s.SubHearingImpaired === 1,
+          downloads: parseInt(s.SubDownloadsCnt, 10) || 0,
+          url: s.SubDownloadLink, dedupeKey: s.IDSubtitleFile ? `os:${s.IDSubtitleFile}` : s.SubDownloadLink,
+          isZip: false, isGz: true, priority: 2
+        };
+      });
   } catch { return []; }
 }
 
@@ -1059,27 +1510,18 @@ async function fetchYifyYts(imdbId, wantLangs, includeAll) {
         const lm = row.match(/sub-lang">\s*([^<]+?)\s*</i);
         const hm = row.match(/href="\/subtitles\/([^"]+)"/i);
         if (!lm || !hm) continue;
-        const rl = lm[1].trim().toLowerCase();
-        let l3 = "";
-        if (rl === "bengali" || rl === "bangla") l3 = "ben";
-        else if (rl === "english") l3 = "eng";
-        else if (rl === "hindi") l3 = "hin";
-        else if (rl === "spanish") l3 = "spa";
-        else if (rl === "arabic") l3 = "ara";
-        else if (rl === "japanese") l3 = "jpn";
-        else if (rl === "korean") l3 = "kor";
-        else if (rl === "french") l3 = "fre";
-        else if (!includeAll) continue;
-        else l3 = rl.slice(0, 3);
-        if (!includeAll && !wantLangs.includes(l3)) continue;
+        const langInfo = normalizeLang(lm[1]);
+        if (!includeAll && !wantLangs.includes(langInfo.lang)) continue;
         const slug = hm[1];
         const rm = row.match(/rating-cell[^>]*>\s*<span[^>]*>\s*(-?\d+)\s*</i);
         const relMatch = row.match(/<a[^>]*href="\/subtitles\/[^"]+"[^>]*>([\s\S]*?)<\/a>/i);
         const rawName = relMatch ? relMatch[1].replace(/<[^>]+>/g, " ").replace(/^\s*subtitle\s*/i, "").replace(/\s+/g, " ").trim() : slug;
+        const cleanName = cleanSubDisplayName(rawName) || slug;
         out.push({
-          source: name, lang: l3, lang2: LANG2_MAP[l3] || "",
-          name: rawName || slug, downloads: rm ? parseInt(rm[1], 10) : 0,
-          url: `${zipPrefix}${slug}.zip`, isZip: true, isGz: false, priority: 1
+          source: name, lang: langInfo.lang, lang2: langInfo.lang2, langName: langInfo.langName,
+          name: cleanName, qualityTag: extractQualityTag(cleanName), hi: /\b(sdh|hi|cc)\b/i.test(rawName),
+          downloads: rm ? parseInt(rm[1], 10) : 0, url: `${zipPrefix}${slug}.zip`,
+          dedupeKey: `${name}:${slug}`, isZip: true, isGz: false, priority: 1
         });
       }
       out.sort((a, b) => b.downloads - a.downloads);
@@ -1103,21 +1545,81 @@ async function fetchSubdl(apiKey, match, sNum, eNum, wantLangs, includeAll) {
     const r = await fetch(`https://api.subdl.com/api/v1/subtitles?${qs}`);
     if (!r.ok) return [];
     const data = await r.json();
-    const rev = { en: "eng", bn: "ben", hi: "hin", es: "spa", ar: "ara", ja: "jpn", ko: "kor", fr: "fre" };
     return (Array.isArray(data.subtitles) ? data.subtitles : [])
       .filter((s) => s && s.url)
       .slice(0, 20)
       .map((s) => {
-        const l2 = (s.language || "en").toLowerCase().slice(0, 2);
+        const langInfo = normalizeLang(s.language || s.lang || "en");
+        const cleanName = cleanSubDisplayName(s.release_name || s.name || "SubDL");
+        const dlUrl = /^https?:\/\//i.test(s.url) ? s.url : `https://dl.subdl.com${s.url}`;
         return {
-          source: "SubDL", lang: rev[l2] || l2, lang2: l2,
-          name: s.release_name || s.name || "SubDL",
-          downloads: 0,
-          url: /^https?:\/\//i.test(s.url) ? s.url : `https://dl.subdl.com${s.url}`,
-          isZip: true, isGz: false, priority: 1
+          source: "SubDL", lang: langInfo.lang, lang2: langInfo.lang2, langName: langInfo.langName,
+          name: cleanName, qualityTag: extractQualityTag(cleanName), hi: Boolean(s.hi),
+          downloads: 0, url: dlUrl, dedupeKey: dlUrl, isZip: true, isGz: false, priority: 1
         };
       });
   } catch { return []; }
+}
+
+async function fetchWyzie(apiKey, match, sNum, eNum, wantLangs, includeAll) {
+  if (!apiKey) return [];
+  try {
+    let qs = `id=${encodeURIComponent(match.id)}&key=${encodeURIComponent(apiKey)}`;
+    if (match.type === "series") qs += `&season=${sNum}&episode=${eNum}`;
+    if (!includeAll && wantLangs.length === 1) qs += `&language=${encodeURIComponent(LANG2_MAP[wantLangs[0]] || "en")}`;
+    const r = await fetch(`https://sub.wyzie.ru/search?${qs}`);
+    if (!r.ok) return [];
+    const list = await r.json();
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter((s) => s && s.url)
+      .slice(0, 30)
+      .map((s) => {
+        const langInfo = normalizeLang(s.language || s.display || "");
+        const cleanName = cleanSubDisplayName(s.release || s.display || "Wyzie");
+        return {
+          source: "Wyzie", lang: langInfo.lang, lang2: langInfo.lang2, langName: langInfo.langName,
+          name: cleanName, qualityTag: extractQualityTag(cleanName), hi: Boolean(s.isHearingImpaired),
+          downloads: s.rank && typeof s.rank.score === "number" ? s.rank.score : 0,
+          url: s.url, dedupeKey: s.url, isZip: false, isGz: false, priority: 0
+        };
+      });
+  } catch { return []; }
+}
+
+function mergeAndRankExternalSubs(parts, isSeries, sNum, eNum) {
+  const byKey = new Map();
+  for (const list of parts) {
+    for (const item of list) {
+      if (!item || !item.url) continue;
+      const key = item.dedupeKey || item.url;
+      const prev = byKey.get(key);
+      if (prev) {
+        if (item.downloads > prev.downloads) prev.downloads = item.downloads;
+        if (item.hi) prev.hi = true;
+        if (!prev.qualityTag && item.qualityTag) prev.qualityTag = item.qualityTag;
+        if (/strem\.io/i.test(item.url) && prev.isGz) {
+          prev.url = item.url;
+          prev.isGz = false;
+        }
+      } else {
+        byKey.set(key, { ...item });
+      }
+    }
+  }
+  const merged = Array.from(byKey.values());
+  merged.sort((a, b) => {
+    const aMis = isSeries && detectEpisodeMismatch(a.name, sNum, eNum) ? 1 : 0;
+    const bMis = isSeries && detectEpisodeMismatch(b.name, sNum, eNum) ? 1 : 0;
+    if (aMis !== bMis) return aMis - bMis;
+    if (subLangSel.value === "dual") {
+      const aIsBn = a.lang === "ben" ? 0 : 1;
+      const bIsBn = b.lang === "ben" ? 0 : 1;
+      if (aIsBn !== bIsBn && a.priority === b.priority) return aIsBn - bIsBn;
+    }
+    return a.priority - b.priority || b.downloads - a.downloads;
+  });
+  return merged;
 }
 
 async function fetchSubsForMatch(match) {
@@ -1132,17 +1634,19 @@ async function fetchSubsForMatch(match) {
   subPickList.appendChild(makeEmptyCell("", "Searching subtitle providers…"));
   cachedMatchSubs = [];
 
-  const s = parseInt(seasonInput.value, 10);
-  const e = parseInt(episodeInput.value, 10);
+  const s = parseInt(pickerSeasonInput.value, 10);
+  const e = parseInt(pickerEpisodeInput.value, 10);
   const sNum = Number.isFinite(s) && s > 0 ? s : 1;
   const eNum = Number.isFinite(e) && e > 0 ? e : 1;
   const numId = String(match.id || "").replace(/^tt/i, "");
   const wantLangs = getWantedLangs();
   const includeAll = allLangsEnabled;
   const subdlKey = subdlKeyInput.value.trim();
+  const wyzieKey = wyzieKeyInput.value.trim();
 
   const tasks = [fetchOsV3(match, sNum, eNum)];
   if (subdlKey) tasks.push(fetchSubdl(subdlKey, match, sNum, eNum, wantLangs, includeAll));
+  if (wyzieKey) tasks.push(fetchWyzie(wyzieKey, match, sNum, eNum, wantLangs, includeAll));
   if (match.type === "movie") tasks.push(fetchYifyYts(match.id, wantLangs, includeAll));
 
   if (includeAll) {
@@ -1154,33 +1658,19 @@ async function fetchSubsForMatch(match) {
       tasks.push(fetchOsRest(match.type === "series"
         ? `https://rest.opensubtitles.org/search/episode-${eNum}/imdbid-${numId}/season-${sNum}/sublanguageid-${l}`
         : `https://rest.opensubtitles.org/search/imdbid-${numId}/sublanguageid-${l}`));
-      if (match.type === "series") tasks.push(fetchGestdown(match.name, sNum, eNum, l));
+      if (match.type === "series") tasks.push(fetchGestdown(match, sNum, eNum, l));
     });
   }
 
   const parts = await Promise.all(tasks);
   if (mySeq !== subSeq) return;
-  const merged = [].concat(...parts);
-  merged.sort((a, b) => {
-    if (subLangSel.value === "dual") {
-      const aIsBn = a.lang === "ben" ? 0 : 1;
-      const bIsBn = b.lang === "ben" ? 0 : 1;
-      if (aIsBn !== bIsBn && a.priority === b.priority) return aIsBn - bIsBn;
-    }
-    return a.priority - b.priority || b.downloads - a.downloads;
-  });
-  const seen = new Set();
-  cachedMatchSubs = merged.filter((x) => {
-    if (seen.has(x.url)) return false;
-    seen.add(x.url);
-    return true;
-  });
+  cachedMatchSubs = mergeAndRankExternalSubs(parts, match.type === "series", sNum, eNum);
   renderSubPickList();
 }
 
 async function searchKeywordSubtitles() {
   const mySeq = ++subSeq;
-  const q = titleInput.value.trim();
+  const q = pickerTitleInput.value.trim();
   if (!q) {
     subSection.hidden = false;
     subPickList.innerHTML = "";
@@ -1202,17 +1692,16 @@ async function searchKeywordSubtitles() {
     : wantLangs.map((l) => fetchOsRest(`https://rest.opensubtitles.org/search/query-${encodeURIComponent(q)}/sublanguageid-${l}`));
   const parts = await Promise.all(tasks);
   if (mySeq !== subSeq) return;
-  cachedMatchSubs = [].concat(...parts);
+  cachedMatchSubs = mergeAndRankExternalSubs(parts, false, 0, 0);
   renderSubPickList();
 }
 
 async function searchMatches() {
   const mySeq = ++searchSeq;
-  renderSiteSubsInPicker();
-  const q = titleInput.value.trim();
+  const q = pickerTitleInput.value.trim();
   matchList.innerHTML = "";
   subSection.hidden = true;
-  pickerStatus.textContent = "";
+  if (pickerTab === "external") pickerStatus.textContent = "";
   activeMatch = null;
   isKeywordMode = false;
 
@@ -1221,10 +1710,11 @@ async function searchMatches() {
     return;
   }
   const enc = encodeURIComponent(q);
+  lastSearchedQuery = q;
   matchList.appendChild(makeEmptyCell("", "Searching IMDb, Cinemeta, and TVMaze…"));
 
-  const sVal = parseInt(seasonInput.value, 10);
-  const eVal = parseInt(episodeInput.value, 10);
+  const sVal = parseInt(pickerSeasonInput.value, 10);
+  const eVal = parseInt(pickerEpisodeInput.value, 10);
   const looksSeries = (Number.isFinite(sVal) && sVal > 0) || (Number.isFinite(eVal) && eVal > 0);
 
   const imdbP = fetch(`https://v3.sg.media-imdb.com/suggestion/x/${enc}.json`)
@@ -1273,7 +1763,7 @@ async function searchMatches() {
     matchList.appendChild(makeEmptyCell("No Matches Found", `No titles matched "${q}". Try Search by Keywords above.`));
     return;
   }
-  pickerStatus.textContent = `${deduped.length} found`;
+  if (pickerTab === "external") pickerStatus.textContent = `${deduped.length} found`;
   deduped.slice(0, 14).forEach((m) => {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -1358,17 +1848,16 @@ async function renderHistory() {
   });
 }
 
-function openPickerView() {
-  pickerTitleInput.value = titleInput.value;
-  pickerSeasonInput.value = seasonInput.value;
-  pickerEpisodeInput.value = episodeInput.value;
+function openPickerView(preferredTab) {
   showView("picker");
-  searchMatches();
+  const subs = getNormalizedSiteSubs();
+  setPickerTab(preferredTab || (subs.length > 0 ? "site" : "external"));
 }
 
 function handleEpisodeChange() {
-  if (activeMatch && activeMatch.type === "series" && currentView === "picker") {
-    fetchSubsForMatch(activeMatch);
+  if (currentView === "picker") {
+    if (pickerTab === "site") renderSiteSubsTab();
+    else if (activeMatch && activeMatch.type === "series") fetchSubsForMatch(activeMatch);
   }
 }
 
@@ -1378,12 +1867,14 @@ async function init() {
     sortMode: "best",
     subLang: "dual",
     autoPause: true,
-    subdlKey: ""
+    subdlKey: "",
+    wyzieKey: ""
   });
   subLangSel.value = prefs.subLang;
   autoPauseEnabled = Boolean(prefs.autoPause);
   setSwitch(autoPauseSwitch, autoPauseEnabled);
   subdlKeyInput.value = prefs.subdlKey || "";
+  wyzieKeyInput.value = prefs.wyzieKey || "";
   setSortUI(prefs.sortMode);
   setPlayerUI(prefs.player);
 
@@ -1391,11 +1882,11 @@ async function init() {
   activeTab = tabs && tabs[0] ? tabs[0] : null;
   if (!activeTab) return;
 
-  const parsed = parseTabTitle(activeTab.title || "");
-  titleInput.value = parsed.title;
-  titleInput.title = parsed.title;
-  if (parsed.season) seasonInput.value = parsed.season;
-  if (parsed.episode) episodeInput.value = parsed.episode;
+  const parsed = parseTabTitle(activeTab.title || "", activeTab.url || "");
+  pickerTitleInput.value = parsed.title;
+  pickerTitleInput.title = parsed.title;
+  if (parsed.season) pickerSeasonInput.value = parsed.season;
+  if (parsed.episode) pickerEpisodeInput.value = parsed.episode;
 
   const key = `tab_${activeTab.id}`;
   const data = await chrome.storage.session.get(key);
@@ -1413,7 +1904,7 @@ async function init() {
 }
 
 // Navigation Listeners
-subsBtn.addEventListener("click", openPickerView);
+subsBtn.addEventListener("click", () => openPickerView());
 settingsBtn.addEventListener("click", () => showView("settings"));
 historyBtn.addEventListener("click", () => {
   showView("history");
@@ -1423,6 +1914,21 @@ pickerBackBtn.addEventListener("click", () => showView("home"));
 historyBackBtn.addEventListener("click", () => showView("home"));
 settingsBackBtn.addEventListener("click", () => showView("home"));
 
+tabSiteSubs.addEventListener("click", () => setPickerTab("site"));
+tabExternalSubs.addEventListener("click", () => setPickerTab("external"));
+
+siteLangFilter.addEventListener("change", () => {
+  siteLangUserChosen = true;
+  renderSiteSubsTab();
+});
+siteSubFilter.addEventListener("input", renderSiteSubsTab);
+rescanSubsBtn.addEventListener("click", async () => {
+  rescanSubsBtn.textContent = "Scanning…";
+  await scanDomVideos();
+  renderSiteSubsTab();
+  setTimeout(() => { rescanSubsBtn.textContent = "Rescan"; }, 500);
+});
+
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && currentView !== "home") {
     e.preventDefault();
@@ -1430,30 +1936,9 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// Title & Picker Input Synchronization
-titleInput.addEventListener("input", () => {
-  titleInput.title = titleInput.value;
-});
-titleInput.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") {
-    e.preventDefault();
-    openPickerView();
-  }
-});
-
-function syncEpisodeValue(source, target) {
-  target.value = source.value;
-  handleEpisodeChange();
-}
-
-seasonInput.addEventListener("input", () => syncEpisodeValue(seasonInput, pickerSeasonInput));
-seasonInput.addEventListener("change", () => syncEpisodeValue(seasonInput, pickerSeasonInput));
-episodeInput.addEventListener("input", () => syncEpisodeValue(episodeInput, pickerEpisodeInput));
-episodeInput.addEventListener("change", () => syncEpisodeValue(episodeInput, pickerEpisodeInput));
-
+// Picker Title & Season/Episode Synchronization
 pickerTitleInput.addEventListener("input", () => {
-  titleInput.value = pickerTitleInput.value;
-  titleInput.title = pickerTitleInput.value;
+  pickerTitleInput.title = pickerTitleInput.value;
 });
 pickerTitleInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") {
@@ -1461,10 +1946,10 @@ pickerTitleInput.addEventListener("keydown", (e) => {
     searchMatches();
   }
 });
-pickerSeasonInput.addEventListener("input", () => syncEpisodeValue(pickerSeasonInput, seasonInput));
-pickerSeasonInput.addEventListener("change", () => syncEpisodeValue(pickerSeasonInput, seasonInput));
-pickerEpisodeInput.addEventListener("input", () => syncEpisodeValue(pickerEpisodeInput, episodeInput));
-pickerEpisodeInput.addEventListener("change", () => syncEpisodeValue(pickerEpisodeInput, episodeInput));
+pickerSeasonInput.addEventListener("input", handleEpisodeChange);
+pickerSeasonInput.addEventListener("change", handleEpisodeChange);
+pickerEpisodeInput.addEventListener("input", handleEpisodeChange);
+pickerEpisodeInput.addEventListener("change", handleEpisodeChange);
 pickerSearchBtn.addEventListener("click", searchMatches);
 
 // Touch Stepper Buttons
@@ -1479,10 +1964,7 @@ document.querySelectorAll(".stepper-btn").forEach((btn) => {
     const currentVal = Number.isFinite(cur) && cur > 0 ? cur : 0;
     const next = Math.min(max, Math.max(0, currentVal + step));
     input.value = next > 0 ? String(next) : "";
-    if (input === seasonInput) syncEpisodeValue(seasonInput, pickerSeasonInput);
-    else if (input === episodeInput) syncEpisodeValue(episodeInput, pickerEpisodeInput);
-    else if (input === pickerSeasonInput) syncEpisodeValue(pickerSeasonInput, seasonInput);
-    else if (input === pickerEpisodeInput) syncEpisodeValue(pickerEpisodeInput, episodeInput);
+    handleEpisodeChange();
   });
 });
 
@@ -1503,16 +1985,21 @@ allLangSwitch.addEventListener("click", () => {
 
 subLangSel.addEventListener("change", () => {
   chrome.storage.local.set({ subLang: subLangSel.value });
+  siteLangUserChosen = false;
+  renderSiteSubsSummary();
   if (currentView === "picker") {
-    if (isKeywordMode) searchKeywordSubtitles();
+    if (pickerTab === "site") renderSiteSubsTab();
+    else if (isKeywordMode) searchKeywordSubtitles();
     else if (activeMatch) fetchSubsForMatch(activeMatch);
   }
 });
 
 subdlKeyInput.addEventListener("input", () => chrome.storage.local.set({ subdlKey: subdlKeyInput.value.trim() }));
+wyzieKeyInput.addEventListener("input", () => chrome.storage.local.set({ wyzieKey: wyzieKeyInput.value.trim() }));
 
 // Player, Sort, History & Playback Actions
 pMpvKt.addEventListener("click", () => { setPlayerUI("mpvkt"); chrome.storage.local.set({ player: "mpvkt" }); });
+pMpvEx.addEventListener("click", () => { setPlayerUI("mpvex"); chrome.storage.local.set({ player: "mpvex" }); });
 pMpv.addEventListener("click", () => { setPlayerUI("mpv"); chrome.storage.local.set({ player: "mpv" }); });
 pMx.addEventListener("click", () => { setPlayerUI("mx"); chrome.storage.local.set({ player: "mx" }); });
 pAny.addEventListener("click", () => { setPlayerUI("any"); chrome.storage.local.set({ player: "any" }); });
@@ -1527,8 +2014,9 @@ clearStreamsBtn.addEventListener("click", () => {
     domStreams = [];
     probedCache.clear();
     showHiddenClips = false;
+    siteLangUserChosen = false;
     renderStreams();
-    showStatus("Cleared streams.");
+    showStatus("Cleared streams and site subtitles.");
   });
 });
 

@@ -403,16 +403,21 @@ body {
 .hero-status--warn { color: var(--amber-text); }
 
 .hero-sub-pill {
+  border: 0;
+  font-family: var(--font);
   font-size: var(--text-caption);
   line-height: 1rem;
   font-weight: 600;
   color: var(--accent-text);
   background: var(--fill-2);
-  padding: 3px 9px;
+  padding: 4px 10px;
+  min-height: 28px;
   border-radius: var(--radius-pill);
   white-space: nowrap;
   flex-shrink: 0;
+  cursor: pointer;
 }
+.hero-sub-pill:active { background: var(--fill); }
 
 .hero-stack {
   display: flex;
@@ -512,6 +517,12 @@ body {
   flex: 0 0 auto;
   min-height: 30px;
   padding: 0 10px;
+  font-size: var(--text-footnote);
+}
+
+.segmented--players button {
+  min-width: 0;
+  padding: 0 4px;
   font-size: var(--text-footnote);
 }
 
@@ -983,6 +994,75 @@ button.list-row:active { background: var(--fill-2); }
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.site-filter-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.row-value-disclosure {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.row-value {
+  font-size: var(--text-footnote);
+  color: var(--label-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sub-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--text-caption);
+  line-height: 1.0625rem;
+  color: var(--label-2);
+}
+
+.sub-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--fill-2);
+  color: var(--label-2);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1rem;
+  white-space: nowrap;
+}
+.sub-badge--lang {
+  background: var(--tier-good-bg);
+  color: var(--tier-good-fg);
+}
+.sub-badge--active {
+  background: var(--tier-best-bg);
+  color: var(--tier-best-fg);
+}
+.sub-badge--warn {
+  background: var(--tier-mid-bg);
+  color: var(--tier-mid-fg);
+}
+
+.empty-action {
+  margin-top: var(--space-2);
 }
 
 .picker-row-main {

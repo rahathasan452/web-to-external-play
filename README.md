@@ -18,38 +18,35 @@ Grab pre-packaged ZIPs from the [**Releases page**](https://github.com/rahathasa
 
 | Asset | Purpose |
 | --- | --- |
-| `web-to-external-play-windows-extension-v1.1.0.zip` | Chrome / Edge / Brave / Opera MV3 extension |
-| `web-to-external-play-windows-handler-v1.1.0.zip` | Windows `mpvplay://` protocol handler + standalone GUI fallback |
-| `web-to-external-play-mpv-config-v1.1.0.zip` | Portable `mpv` cinema pack (ModernZ, thumbfast, SponsorBlock, quality switcher, Kalpurush Bangla font setup) |
-| `web-to-external-play-android-v1.1.0.zip` | Android MV3 extension for Lemur / Mises Browser |
+| `web-to-external-play-windows-extension-v1.2.0.zip` | Chrome / Edge / Brave / Opera MV3 extension |
+| `web-to-external-play-windows-handler-v1.2.0.zip` | Windows `mpvplay://` protocol handler + standalone GUI fallback |
+| `web-to-external-play-mpv-config-v1.2.0.zip` | Portable `mpv` cinema pack (ModernZ, thumbfast, SponsorBlock, quality switcher, Kalpurush Bangla font setup) |
+| `web-to-external-play-android-v1.2.0.zip` | Android MV3 extension for Lemur / Mises Browser |
 
 ---
 
 ## Features
 
 ### Desktop (Windows)
-- **Clean Apple HIG UI (Light & Dark Mode):** Follows your OS appearance automatically with focused navigation views (`Playback`, `Subtitles`, `Recent`, `Settings`), full-width title editing, and always-visible Season & Episode steppers (supports `1000+` episode series and `Shift+Click` ±10 stepping).
-- **Instant stream detection & smart quality ranking:** Captures `.m3u8`, `.mpd`, `.mp4`, `.mkv`, `.webm`, and `.vtt`/`.srt` by both URL and HTTP `Content-Type` (ignoring `.ts`/`.m4s` segment spam and `googlevideo` chunks). Automatically probes up to 8 `.m3u8` playlists to rank confirmed **Video + Audio** `MASTER` streams and highest resolutions at the top with color-coded quality tiers (**Green** Best/Video+Audio → **Blue** HD → **Amber** SD → **Red** Low/`Encrypted`).
-- **Live subtitle swap without restarting playback:** Already watching in **`mpv`** or **`PotPlayer`** with the wrong subtitle? Pick the right subtitle (or switch the captured `Site Subtitle`) in the extension and it live-injects directly into your running player—zero restart, zero seek loss.
+- **Clean Apple HIG UI (Light & Dark Mode):** Follows your OS appearance automatically with a streamlined Home view (Player, Language/Auto-Sub toggle, and a single `Choose Subtitle` disclosure row) plus focused `Subtitles`, `Recent`, and `Settings` screens.
+- **Full Website & External Subtitle Engine:**
+  - **Site Subtitles (`Site` tab):** Automatically captures complete website subtitle catalogs from page `fetch`/`XHR` JSON responses, HLS `#EXT-X-MEDIA:TYPE=SUBTITLES`, DOM `<track>` elements, and direct `.srt`/`.vtt`/`.ass`/`.ssa` streams—decoding Base64 proxy URLs into clean release names, normalizing 50 languages, and filtering out thumbnail `.vtt` tracks.
+  - **External Subtitles (`External` tab):** Typo-tolerant title search across **IMDb**, **Cinemeta**, and **TVMaze** with Season & Episode ▲▼ steppers (auto-parsed from tab titles like `Dark - S1:E1` and URLs like `/watch/<id>/<season>/<episode>`). Searches **OpenSubtitles REST**, **OpenSubtitles v3** (real release filenames + deduplication), **YIFY/YTS**, **Gestdown/Addic7ed** (exact show matching), plus optional **SubDL** and **Wyzie** API keys—with automatic episode-mismatch filtering.
+- **Clean track names in `mpv` & `PotPlayer`:** Never displays raw Base64 URLs or cryptic temp IDs (`sub_chosen_*`). Saves files with clean human-readable names and real content-detected extensions (`.srt`/`.vtt`/`.ass`), and attaches explicit `<title>` and `<lang>` via `mpv` JSON IPC `sub-add`.
+- **Live subtitle swap without restarting playback:** Clicking any subtitle from **either** the `Site` or `External` tab live-injects directly into your running **`mpv`** or **`PotPlayer`** window—zero restart, zero seek loss.
+- **Instant stream detection & smart quality ranking:** Captures `.m3u8`, `.mpd`, `.mp4`, `.mkv`, `.webm`, and subtitle tracks by both URL and HTTP `Content-Type` (ignoring `.ts`/`.m4s` segment spam and `googlevideo` chunks). Automatically probes up to 8 `.m3u8` playlists to rank confirmed **Video + Audio** `MASTER` streams and highest resolutions at the top with color-coded quality tiers (**Green** Best/Video+Audio → **Blue** HD → **Amber** SD → **Red** Low/`Encrypted`).
 - **Anti-403 playback:** Preserves the exact `Referer`, `Origin`, and Chrome `User-Agent` headers on every request.
-- **Instant `mpv` launch + live subtitle injection:** Opens `mpv` immediately (`--input-ipc-server`) while downloading subtitles in the background, then attaches them live via JSON IPC (`sub-add`) with an on-screen toast.
 - **Reuse & Queue next episode:** Play inside your running `mpv` window or click **`+ Queue`** / **`+`** to append the next episode.
-- **Multi-source fuzzy English & Bangla subtitles:**
-  - Typo-tolerant title search across **IMDb**, **Cinemeta**, and **TVMaze**.
-  - Free zero-key providers: **YIFY Subtitles**, **YTS-Subs**, **OpenSubtitles REST** (auto `.gz` decompression), **OpenSubtitles v3**, and **Gestdown / Addic7ed** (TV series), plus optional **SubDL** API key support.
-  - **Dual-language (`BN + EN`)** mode loads up to 2 Bangla + 2 English subtitles at once (press **`J`** to switch).
-  - Auto-extracts `.zip` and `.gz` archives and cleans up temp subtitles older than 3 days.
-  - Built-in **`Pick`** menu when titles collide, plus **`Search by name (rare)`** keyword fallback.
 - **1,000+ platforms via `yt-dlp`:** Built-in **`Play Page URL`** button auto-promotes on YouTube, Twitch, Vimeo, Reddit, X, Facebook, TikTok, Instagram, etc.
-- **Direct `PotPlayer` support:** Launches `PotPlayerMini64.exe` directly with `/user_agent`, `/referer`, `/headers="Origin: ..."`, and `/sub`.
-- **Global hotkey & right-click:** Press **`Alt+P`** on any tab or right-click any video link → **`Play in mpv`**.
+- **Direct `PotPlayer` support:** Launches `PotPlayerMini64.exe` directly with `/user_agent`, `/referer`, `/headers="Origin: ..."`, and clean `/sub`.
+- **Global hotkey & right-click:** Press **`Alt+P`** on any tab or right-click any video link → **`Web to External Play`**.
 - **Auto-pause & Watch History:** Automatically pauses browser `<video>`/`<audio>` on launch and keeps your last 10 videos under **`Recent`**.
 
 ### Android
 - Touch-friendly MV3 extension for **Lemur Browser** or **Mises Browser**.
-- Hands off streams via Android `intent://` links to **`mpvKt`**, **`mpvEx`** (via `Any`), **`mpv-android`**, or **`MX Player`**.
-- Multi-source fuzzy subtitle finder with **1-tap downloads** (prioritizes plain `.srt` files).
-- **`Hdr`** button copies `referrer=` / `http-header-fields=` lines for strict CDNs into `mpv.conf`.
+- Hands off streams via Android `intent://` links to **`mpvKt`**, **`mpvEx`**, **`mpv-android`**, **`MX Player`**, or **`Any`**.
+- Full two-section **`Site` | `External`** subtitle browser with language filtering and 1-tap clean-filename subtitle downloads.
+- **`Headers`** button copies `referrer=` / `http-header-fields=` lines for strict CDNs into `mpv.conf`.
 - See [`android/README.md`](./android/README.md) for mobile setup and platform limitations.
 
 ### Portable `mpv` Cinema Pack (`mpv-portable-backup/`)
@@ -71,13 +68,13 @@ winget install --id yt-dlp.yt-dlp -e
 ```
 
 ### 2. Register the `mpvplay://` Protocol Handler
-Extract `web-to-external-play-windows-handler-v1.1.0.zip` (or clone this repo), then run in PowerShell *(no admin required)*:
+Extract `web-to-external-play-windows-handler-v1.2.0.zip` (or clone this repo), then run in PowerShell *(no admin required)*:
 ```powershell
 powershell -ExecutionPolicy Bypass -File ".\handler\register_protocol.ps1"
 ```
 
 ### 3. Load the Browser Extension
-1. Extract `web-to-external-play-windows-extension-v1.1.0.zip` into a permanent folder (so `manifest.json` sits directly inside it).
+1. Extract `web-to-external-play-windows-extension-v1.2.0.zip` into a permanent folder (so `manifest.json` sits directly inside it).
 2. Open `chrome://extensions` (or `edge://extensions` / `brave://extensions`).
 3. Enable **Developer mode** → click **Load unpacked** → select the extracted folder.
 4. Pin **Web to External Play** to your toolbar.

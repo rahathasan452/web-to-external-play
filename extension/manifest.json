@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Web to External Play",
-  "version": "1.1.0",
-  "description": "1-click capture of video/.m3u8 streams with real Referer/Origin headers, yt-dlp support, and automatic English & Bangla subtitles in mpv or PotPlayer.",
+  "version": "1.2.0",
+  "description": "1-click capture of video/.m3u8 streams with real Referer/Origin headers, yt-dlp support, full website & external subtitle engine, and live subtitle injection in mpv or PotPlayer.",
   "permissions": [
     "webRequest",
     "tabs",
@@ -20,6 +20,22 @@
   },
   "host_permissions": [
     "<all_urls>"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content_main.js"],
+      "all_frames": true,
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content_bridge.js"],
+      "all_frames": true,
+      "run_at": "document_start",
+      "world": "ISOLATED"
+    }
   ],
   "background": {
     "service_worker": "background.js"

@@ -42,7 +42,6 @@
             <span id="statusDot" class="status-indicator" aria-hidden="true"></span>
             <span id="heroStatusText" class="hero-status-text">Waiting for video</span>
           </div>
-          <span id="siteSubBadge" class="hero-sub-pill" hidden>+ Site Sub</span>
         </div>
 
         <div class="hero-actions">
@@ -79,47 +78,39 @@
         </div>
 
         <div class="list-row">
-          <div class="title-row-inputs">
-            <label for="titleInput" class="visually-hidden">Movie or Show Title</label>
-            <input type="text" id="titleInput" class="inline-title-input" placeholder="Movie or show title" />
-            <button id="pickBtn" type="button" class="pick-disclosure" title="Match exact title and choose subtitle">
-              <span>Pick</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="9 6 15 12 9 18"/>
-              </svg>
-            </button>
+          <span class="row-label" id="autoSubLabel">Subtitles</span>
+          <div class="row-trailing">
+            <label for="subLangSel" class="visually-hidden">Subtitle Language</label>
+            <select id="subLangSel" class="popup-select" title="Preferred subtitle language (BN + EN loads both)">
+              <option value="dual">BN + EN</option>
+              <option value="ben">Bangla</option>
+              <option value="eng">English</option>
+              <option value="ara">Arabic</option>
+              <option value="hin">Hindi</option>
+              <option value="spa">Spanish</option>
+              <option value="fre">French</option>
+              <option value="ger">German</option>
+              <option value="por">Portuguese</option>
+              <option value="rus">Russian</option>
+              <option value="jpn">Japanese</option>
+              <option value="kor">Korean</option>
+              <option value="ita">Italian</option>
+              <option value="tur">Turkish</option>
+              <option value="ind">Indonesian</option>
+            </select>
+            <button id="autoSubSwitch" type="button" class="switch" role="switch" aria-checked="true" aria-labelledby="autoSubLabel" title="Auto-fetch subtitles"></button>
           </div>
         </div>
 
-        <div class="list-row">
-          <span class="row-label">Season &amp; Ep</span>
-          <div class="stepper-pair">
-            <div class="stepper-field">
-              <label for="seasonInput" class="stepper-prefix" title="Season (optional)">S</label>
-              <input type="number" id="seasonInput" class="ep-input" min="0" max="99" placeholder="—" aria-label="Season" title="Season (optional)" />
-              <div class="stepper-btns">
-                <button type="button" class="stepper-btn" data-step-target="seasonInput" data-step="1" aria-label="Increase season" title="Increase season (Shift-click +10)">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
-                </button>
-                <button type="button" class="stepper-btn" data-step-target="seasonInput" data-step="-1" aria-label="Decrease season" title="Decrease season (Shift-click -10)">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-                </button>
-              </div>
-            </div>
-            <div class="stepper-field">
-              <label for="episodeInput" class="stepper-prefix" title="Episode (optional)">E</label>
-              <input type="number" id="episodeInput" class="ep-input ep-input--wide" min="0" max="9999" placeholder="—" aria-label="Episode" title="Episode (optional)" />
-              <div class="stepper-btns">
-                <button type="button" class="stepper-btn" data-step-target="episodeInput" data-step="1" aria-label="Increase episode" title="Increase episode (Shift-click +10)">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
-                </button>
-                <button type="button" class="stepper-btn" data-step-target="episodeInput" data-step="-1" aria-label="Decrease episode" title="Decrease episode (Shift-click -10)">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <button id="pickBtn" type="button" class="list-row" title="Browse Website & External Subtitles">
+          <span class="row-label">Choose Subtitle</span>
+          <span class="row-value-disclosure">
+            <span id="subEntrySummary" class="row-value">Site &amp; External</span>
+            <svg class="row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 6 15 12 9 18"/>
+            </svg>
+          </span>
+        </button>
 
         <div id="lockedPill" class="list-row locked-row" hidden>
           <div class="locked-info">
@@ -142,30 +133,6 @@
               </svg>
             </button>
           </div>
-        </div>
-
-        <div class="list-row">
-          <span class="row-label" id="autoSubLabel">Subtitles</span>
-          <div class="row-trailing">
-            <label for="subLangSel" class="visually-hidden">Subtitle Language</label>
-            <select id="subLangSel" class="popup-select" title="Subtitle language (BN + EN loads both)">
-              <option value="dual">BN + EN</option>
-              <option value="ben">Bangla</option>
-              <option value="eng">English</option>
-              <option value="hin">Hindi</option>
-              <option value="spa">Spanish</option>
-              <option value="ara">Arabic</option>
-              <option value="jpn">Japanese</option>
-              <option value="kor">Korean</option>
-              <option value="fre">French</option>
-            </select>
-            <button id="autoSubSwitch" type="button" class="switch" role="switch" aria-checked="true" aria-labelledby="autoSubLabel" title="Auto-fetch subtitles"></button>
-          </div>
-        </div>
-
-        <div id="siteSubRow" class="list-row" hidden>
-          <label for="siteSubSel" class="row-label">Site Subtitle</label>
-          <select id="siteSubSel" class="popup-select"></select>
         </div>
       </div>
 
@@ -201,7 +168,7 @@
   </section>
 
   <!-- ==================== SUBTITLE PICKER VIEW ==================== -->
-  <section id="pickerView" class="view" aria-label="Choose Subtitle" hidden>
+  <section id="pickerView" class="view" aria-label="Subtitles" hidden>
     <header class="toolbar">
       <div class="toolbar-leading">
         <button id="pickerBackBtn" type="button" class="back-btn" aria-label="Back to Playback">
@@ -218,68 +185,96 @@
     </header>
 
     <main class="content">
-      <div class="picker-search-stack">
-        <div class="picker-search-bar">
-          <label for="pickerTitleInput" class="visually-hidden">Search Title</label>
-          <input type="search" id="pickerTitleInput" class="field field--grow" placeholder="Movie or show title" />
-          <button id="pickerSearchBtn" type="button" class="btn btn--tinted btn--sm">Search</button>
-        </div>
-        <div class="picker-ep-bar">
-          <span class="picker-ep-label">Season &amp; Episode</span>
-          <div class="stepper-pair">
-            <div class="stepper-field">
-              <label for="pickerSeasonInput" class="stepper-prefix">S</label>
-              <input type="number" id="pickerSeasonInput" class="ep-input" min="0" max="99" placeholder="—" aria-label="Season" />
-              <div class="stepper-btns">
-                <button type="button" class="stepper-btn" data-step-target="pickerSeasonInput" data-step="1" aria-label="Increase season">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
-                </button>
-                <button type="button" class="stepper-btn" data-step-target="pickerSeasonInput" data-step="-1" aria-label="Decrease season">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-                </button>
-              </div>
-            </div>
-            <div class="stepper-field">
-              <label for="pickerEpisodeInput" class="stepper-prefix">E</label>
-              <input type="number" id="pickerEpisodeInput" class="ep-input ep-input--wide" min="0" max="9999" placeholder="—" aria-label="Episode" />
-              <div class="stepper-btns">
-                <button type="button" class="stepper-btn" data-step-target="pickerEpisodeInput" data-step="1" aria-label="Increase episode">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
-                </button>
-                <button type="button" class="stepper-btn" data-step-target="pickerEpisodeInput" data-step="-1" aria-label="Decrease episode">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+      <!-- Two-Section Segmented Control: Website Subtitles vs External Subtitles -->
+      <div class="segmented segmented--full" role="tablist" aria-label="Subtitle Source">
+        <button id="tabSiteSubs" type="button" role="tab" aria-selected="true" aria-pressed="true">Site</button>
+        <button id="tabExternalSubs" type="button" role="tab" aria-selected="false" aria-pressed="false">External</button>
       </div>
 
-      <section class="group" aria-label="Title Matches">
-        <div class="list-header">
-          <span class="list-header-title">Matches</span>
-          <button id="keywordSubBtn" type="button" class="btn btn--plain" title="Search OpenSubtitles directly by title keywords">
-            Search by Keywords
-          </button>
+      <!-- ===== TAB 1: WEBSITE SUBTITLES ===== -->
+      <div id="siteTabPanel" class="tab-panel" role="tabpanel" aria-labelledby="tabSiteSubs">
+        <div id="siteControlsBar" class="site-filter-bar" hidden>
+          <label for="siteLangFilter" class="visually-hidden">Filter Site Subtitles by Language</label>
+          <select id="siteLangFilter" class="popup-select popup-select--site"></select>
+          <label for="siteSubFilter" class="visually-hidden">Filter Site Subtitles by Release</label>
+          <input type="search" id="siteSubFilter" class="field field--grow field--sm" placeholder="Filter version (1080p, WEB…)" />
         </div>
-        <div id="matchList" class="list">
-          <div class="empty-cell">
-            <div class="empty-desc">Searching…</div>
-          </div>
-        </div>
-      </section>
 
-      <section id="subSection" class="group" aria-label="Subtitle Results" hidden>
-        <div class="list-header">
-          <span id="subSectionLabel" class="list-header-title">Subtitles</span>
-          <div class="inline-switch-label">
-            <span id="allLangLabel">All Languages</span>
-            <button id="allLangSwitch" type="button" class="switch switch--sm" role="switch" aria-checked="false" aria-labelledby="allLangLabel"></button>
+        <section class="group" aria-label="Website Subtitles">
+          <div class="list-header">
+            <span id="siteListLabel" class="list-header-title">From This Site</span>
+            <button id="rescanSubsBtn" type="button" class="btn btn--plain" title="Rescan page tracks and streams">Rescan</button>
+          </div>
+          <div id="siteSubList" class="list"></div>
+          <p id="siteSubHint" class="list-footer" hidden>Clicking a subtitle locks it and live-injects it into your running player.</p>
+        </section>
+      </div>
+
+      <!-- ===== TAB 2: EXTERNAL SUBTITLES ===== -->
+      <div id="externalTabPanel" class="tab-panel" role="tabpanel" aria-labelledby="tabExternalSubs" hidden>
+        <div class="picker-search-stack">
+          <div class="picker-search-bar">
+            <label for="pickerTitleInput" class="visually-hidden">Search Title</label>
+            <input type="search" id="pickerTitleInput" class="field field--grow" placeholder="Movie or show title" />
+            <button id="pickerSearchBtn" type="button" class="btn btn--tinted btn--sm">Search</button>
+          </div>
+          <div class="picker-ep-bar">
+            <span class="picker-ep-label">Season &amp; Episode</span>
+            <div class="stepper-pair">
+              <div class="stepper-field">
+                <label for="pickerSeasonInput" class="stepper-prefix">S</label>
+                <input type="number" id="pickerSeasonInput" class="ep-input" min="0" max="99" placeholder="—" aria-label="Season" />
+                <div class="stepper-btns">
+                  <button type="button" class="stepper-btn" data-step-target="pickerSeasonInput" data-step="1" aria-label="Increase season">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+                  </button>
+                  <button type="button" class="stepper-btn" data-step-target="pickerSeasonInput" data-step="-1" aria-label="Decrease season">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="stepper-field">
+                <label for="pickerEpisodeInput" class="stepper-prefix">E</label>
+                <input type="number" id="pickerEpisodeInput" class="ep-input ep-input--wide" min="0" max="9999" placeholder="—" aria-label="Episode" />
+                <div class="stepper-btns">
+                  <button type="button" class="stepper-btn" data-step-target="pickerEpisodeInput" data-step="1" aria-label="Increase episode">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+                  </button>
+                  <button type="button" class="stepper-btn" data-step-target="pickerEpisodeInput" data-step="-1" aria-label="Decrease episode">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-        <input type="search" id="subFilterInput" class="field field--full" placeholder="Filter by release (e.g. YIFY, BluRay, 1080p)" aria-label="Filter subtitles" hidden />
-        <div id="subPickList" class="list"></div>
-      </section>
+
+        <section class="group" aria-label="Title Matches">
+          <div class="list-header">
+            <span class="list-header-title">Matches</span>
+            <button id="keywordSubBtn" type="button" class="btn btn--plain" title="Search OpenSubtitles directly by title keywords">
+              Search by Keywords
+            </button>
+          </div>
+          <div id="matchList" class="list">
+            <div class="empty-cell">
+              <div class="empty-desc">Searching…</div>
+            </div>
+          </div>
+        </section>
+
+        <section id="subSection" class="group" aria-label="External Subtitle Results" hidden>
+          <div class="list-header">
+            <span id="subSectionLabel" class="list-header-title">External Subtitles</span>
+            <div class="inline-switch-label">
+              <span id="allLangLabel">All Languages</span>
+              <button id="allLangSwitch" type="button" class="switch switch--sm" role="switch" aria-checked="false" aria-labelledby="allLangLabel"></button>
+            </div>
+          </div>
+          <input type="search" id="subFilterInput" class="field field--full" placeholder="Filter by release (e.g. STRIFE, BluRay, 1080p)" aria-label="Filter external subtitles" hidden />
+          <div id="subPickList" class="list"></div>
+        </section>
+      </div>
     </main>
   </section>
 
@@ -353,15 +348,19 @@
 
       <section class="group">
         <div class="list-header">
-          <span class="list-header-title">Subtitles</span>
+          <span class="list-header-title">External Subtitle Keys</span>
         </div>
         <div class="list">
           <div class="list-row list-row--stacked">
             <label for="subdlKeyInput" class="row-label">SubDL API Key</label>
             <input type="password" id="subdlKeyInput" class="field field--full" placeholder="Optional key from subdl.com/panel/api" autocomplete="off" />
           </div>
+          <div class="list-row list-row--stacked">
+            <label for="wyzieKeyInput" class="row-label">Wyzie API Key</label>
+            <input type="password" id="wyzieKeyInput" class="field field--full" placeholder="Optional free key from sub.wyzie.io/redeem" autocomplete="off" />
+          </div>
         </div>
-        <p class="list-footer">Stored locally on this device to expand Bangla and TV series subtitle results.</p>
+        <p class="list-footer">Stored locally on this device to expand Bangla, TV series, and multi-language external results.</p>
       </section>
 
       <section class="group">

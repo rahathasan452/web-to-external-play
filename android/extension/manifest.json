@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Web to External Play (Android)",
-  "version": "1.1.0",
-  "description": "Mobile stream sniffer for Lemur/Mises Browser that opens video/.m3u8 streams in mpvKt, mpvEx, mpv-android, or MX Player with 1-tap subtitle downloads.",
+  "version": "1.2.0",
+  "description": "Mobile stream sniffer for Lemur/Mises Browser that opens video/.m3u8 streams in mpvKt, mpvEx, mpv-android, or MX Player with website & external subtitle engine.",
   "permissions": [
     "webRequest",
     "tabs",
@@ -12,6 +12,22 @@
   ],
   "host_permissions": [
     "<all_urls>"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content_main.js"],
+      "all_frames": true,
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content_bridge.js"],
+      "all_frames": true,
+      "run_at": "document_start",
+      "world": "ISOLATED"
+    }
   ],
   "background": {
     "service_worker": "background.js"

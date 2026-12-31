@@ -1,6 +1,6 @@
 # Web to External Play — Android Edition
 
-A mobile-friendly companion to the Windows setup: **sniffs `.m3u8` / `.mp4` / `.mpd` streams** in **Lemur Browser** or **Mises Browser**, launches **mpvKt**, **mpv-android**, or **MX Player** via Android `intent://` links, and offers **1-tap subtitle downloads** (English & Bangla).
+A mobile-friendly companion to the Windows setup: **sniffs `.m3u8` / `.mp4` / `.mpd` streams** in **Lemur Browser** or **Mises Browser**, launches **mpvKt**, **mpvEx**, **mpv-android**, or **MX Player** via Android `intent://` links, and offers a full **Website + External Subtitle Engine** with 1-tap clean-filename subtitle downloads.
 
 ---
 
@@ -10,15 +10,16 @@ A mobile-friendly companion to the Windows setup: **sniffs `.m3u8` / `.mp4` / `.
    - Or **Mises Browser** (Play Store).
 2. **External Player:**
    - **mpvKt** (`live.mehiz.mpvkt`, recommended — modern Material UI on `libmpv`)
+   - **mpvEx** (`app.marlboroadvance.mpvex`, Material 3 Expressive fork on `libmpv`)
    - Or **mpv-android** (`is.xyz.mpv`)
    - Or **MX Player** (`com.mxtech.videoplayer.ad`)
 
 ---
 
 ## Step 2: Install the Extension on Your Phone
-1. Copy **`web-to-external-play-android-v1.1.0.zip`** from the Releases page to your phone's `Download/` folder.
+1. Copy **`web-to-external-play-android-v1.2.0.zip`** from the Releases page to your phone's `Download/` folder.
 2. Open **Lemur Browser** → menu → **Extensions** → enable **Developer mode**.
-3. Load the unpacked folder (extract `web-to-external-play-android-v1.1.0.zip` so `manifest.json` is inside it) **or**, if your browser asks for a `.crx` file:
+3. Load the unpacked folder (extract `web-to-external-play-android-v1.2.0.zip` so `manifest.json` is inside it) **or**, if your browser asks for a `.crx` file:
    - On your PC, open `chrome://extensions` → **Pack extension** → select `android\extension` → copy the generated `.crx` to your phone and install it via **Install from local file (.crx)**.
 
 ---

@@ -192,13 +192,16 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
+  width: 420px;
   font-size: 100%;
   -webkit-text-size-adjust: 100%;
+  overflow-x: hidden;
 }
 
 body {
   margin: 0;
-  width: 420px;
+  width: 100%;
+  max-width: 420px;
   max-height: 590px;
   overflow-y: auto;
   overflow-x: hidden;
@@ -409,16 +412,21 @@ body::-webkit-scrollbar-thumb {
 .hero-status--warn { color: var(--amber-text); }
 
 .hero-sub-pill {
+  border: 0;
+  font-family: var(--font);
   font-size: var(--text-caption);
   line-height: 1rem;
   font-weight: 600;
   color: var(--accent-text);
   background: var(--fill-2);
-  padding: 2px 8px;
+  padding: 3px 9px;
   border-radius: var(--radius-pill);
   white-space: nowrap;
   flex-shrink: 0;
+  cursor: pointer;
+  transition: background var(--dur-fast) ease-out;
 }
+.hero-sub-pill:hover { background: var(--fill); }
 
 .hero-actions {
   display: flex;
@@ -617,6 +625,92 @@ button.list-row:hover { background: var(--fill-2); }
   min-width: 38px;
   padding: 0 9px;
   font-size: var(--text-caption);
+}
+
+.segmented--full {
+  display: flex;
+  width: 100%;
+}
+.segmented--full button {
+  flex: 1;
+  min-height: 30px;
+}
+
+.tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.site-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.popup-select--site {
+  min-height: 32px;
+  max-width: 148px;
+  flex-shrink: 0;
+}
+
+.field--sm {
+  min-height: 32px;
+  font-size: var(--text-footnote);
+}
+
+.row-value-disclosure {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.row-value {
+  font-size: var(--text-footnote);
+  color: var(--label-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sub-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--text-caption);
+  line-height: 1rem;
+  color: var(--label-2);
+}
+
+.sub-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--fill-2);
+  color: var(--label-2);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 0.95rem;
+  white-space: nowrap;
+}
+.sub-badge--lang {
+  background: var(--tier-good-bg);
+  color: var(--tier-good-fg);
+}
+.sub-badge--active {
+  background: var(--tier-best-bg);
+  color: var(--tier-best-fg);
+}
+.sub-badge--warn {
+  background: var(--tier-mid-bg);
+  color: var(--tier-mid-fg);
+}
+
+.empty-action {
+  margin-top: var(--space-2);
 }
 
 /* ---------- Switch (Apple Toggle) ---------- */
