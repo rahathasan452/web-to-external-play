@@ -18,10 +18,12 @@ Grab pre-packaged ZIPs from the [**Releases page**](https://github.com/rahathasa
 
 | Asset | Purpose |
 | --- | --- |
-| `web-to-external-play-windows-extension-v1.2.0.zip` | Chrome / Edge / Brave / Opera MV3 extension |
-| `web-to-external-play-windows-handler-v1.2.0.zip` | Windows `mpvplay://` protocol handler + standalone GUI fallback |
-| `web-to-external-play-mpv-config-v1.2.0.zip` | Portable `mpv` cinema pack (ModernZ, thumbfast, SponsorBlock, quality switcher, Kalpurush Bangla font setup) |
-| `web-to-external-play-android-v1.2.0.zip` | Android MV3 extension for Lemur / Mises Browser |
+| `web-to-external-play-windows-extension-v1.3.0.zip` | Chrome / Edge / Brave / Opera MV3 extension |
+| `web-to-external-play-windows-handler-v1.3.0.zip` | Windows `mpvplay://` protocol handler + standalone GUI fallback |
+| `web-to-external-play-mpv-config-v1.3.0.zip` | Portable `mpv` cinema pack (ModernZ, thumbfast, SponsorBlock, quality switcher, Kalpurush Bangla font setup) |
+| `web-to-external-play-android-v1.3.0.crx` | Ready-to-install Android extension (`.crx`) for Lemur / Mises / Kiwi Browser |
+| `web-to-external-play-android-bridge-v1.3.0.apk` | Tiny Android Companion Bridge APK for 1-tap auto-popup with Video + Subtitles + Anti-403 Headers |
+| `web-to-external-play-android-v1.3.0.zip` | Unpacked Android MV3 extension archive (alternative to `.crx`) |
 
 ---
 
@@ -43,11 +45,11 @@ Grab pre-packaged ZIPs from the [**Releases page**](https://github.com/rahathasa
 - **Auto-pause & Watch History:** Automatically pauses browser `<video>`/`<audio>` on launch and keeps your last 10 videos under **`Recent`**.
 
 ### Android
-- Touch-friendly MV3 extension for **Lemur Browser** or **Mises Browser**.
-- Hands off streams via Android `intent://` links to **`mpvKt`**, **`mpvEx`**, **`mpv-android`**, **`MX Player`**, or **`Any`**.
-- Full two-section **`Site` | `External`** subtitle browser with language filtering and 1-tap clean-filename subtitle downloads.
-- **`Headers`** button copies `referrer=` / `http-header-fields=` lines for strict CDNs into `mpv.conf`.
-- See [`android/README.md`](./android/README.md) for mobile setup and platform limitations.
+- **1-tap `.crx` install** (`web-to-external-play-android-v1.3.0.crx`) for **Lemur Browser**, **Mises Browser**, or **Kiwi Browser** — no PC packing or unzipping required.
+- **True 1-tap auto-popup with Video + Subtitles + Anti-403 Headers** via the tiny open-source **Companion Bridge APK** (`android/bridge-app/`): automatically downloads/extracts site or external subtitles (`.srt`/`.vtt`/`.ass`, `.zip`/`.gz`, `Referer`-protected) and fires native `Intent.ACTION_VIEW` with `subs`, `subs.enable`, `subs.name`, and exact `headers` (`User-Agent`, `Referer`, `Origin`) directly into **`mpvKt`**, **`mpvEx`**, **`mpv-android`**, **`MX Player`**, or **`Any`**.
+- **Zero-APK Direct Intent fallback** selectable in **Settings → Launch Method** (synchronous native `intent://` link for video URL + title).
+- Full two-section **`Site` | `External`** subtitle browser with language filtering, 1-tap subtitle lock + launch, and per-row clean-filename subtitle downloads.
+- See [`android/README.md`](./android/README.md) for the 3-step Android setup guide.
 
 ### Portable `mpv` Cinema Pack (`mpv-portable-backup/`)
 Includes ready-to-use `mpv` user configs (never modifies `mpv.exe`):
@@ -68,13 +70,13 @@ winget install --id yt-dlp.yt-dlp -e
 ```
 
 ### 2. Register the `mpvplay://` Protocol Handler
-Extract `web-to-external-play-windows-handler-v1.2.0.zip` (or clone this repo), then run in PowerShell *(no admin required)*:
+Extract `web-to-external-play-windows-handler-v1.3.0.zip` (or clone this repo), then run in PowerShell *(no admin required)*:
 ```powershell
 powershell -ExecutionPolicy Bypass -File ".\handler\register_protocol.ps1"
 ```
 
 ### 3. Load the Browser Extension
-1. Extract `web-to-external-play-windows-extension-v1.2.0.zip` into a permanent folder (so `manifest.json` sits directly inside it).
+1. Extract `web-to-external-play-windows-extension-v1.3.0.zip` into a permanent folder (so `manifest.json` sits directly inside it).
 2. Open `chrome://extensions` (or `edge://extensions` / `brave://extensions`).
 3. Enable **Developer mode** → click **Load unpacked** → select the extracted folder.
 4. Pin **Web to External Play** to your toolbar.
@@ -106,7 +108,7 @@ web-to-external-play/
 ├── extension/              # Desktop Chromium MV3 extension
 ├── handler/                # Windows mpvplay:// URI handler + instant IPC injector
 ├── mpv-portable-backup/    # Portable mpv.conf, input.conf, Lua scripts & restore/sync scripts
-├── android/                # Android MV3 extension, phone mpv.conf & setup guide
+├── android/                # Android MV3 extension, Companion Bridge APK (Kotlin), phone mpv.conf & guide
 ├── PlayInPlayer.bat        # Standalone WinForms GUI fallback launcher
 ├── PlayInPlayer.ps1        # Standalone WinForms GUI fallback app
 ├── PRIVACY.md              # Store-ready privacy policy

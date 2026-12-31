@@ -45,15 +45,15 @@
         </div>
 
         <div class="hero-stack">
-          <button id="playTopBtn" type="button" class="btn btn--prominent btn--block" disabled>
+          <a id="playTopBtn" href="#" class="btn btn--prominent btn--block btn--disabled" role="button" aria-disabled="true">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M8 5.5v13l11-6.5-11-6.5z"/>
             </svg>
             <span id="playTopLabel">Waiting for Video…</span>
-          </button>
-          <button id="playPageBtn" type="button" class="btn btn--tinted btn--block">
+          </a>
+          <a id="playPageBtn" href="#" class="btn btn--tinted btn--block btn--disabled" role="button" aria-disabled="true">
             Open Page URL
-          </button>
+          </a>
         </div>
       </section>
 
@@ -79,6 +79,21 @@
             </svg>
           </span>
         </button>
+
+        <div id="lockedPill" class="list-row locked-row" hidden>
+          <div class="locked-info">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            <span id="lockedText" class="locked-text"></span>
+          </div>
+          <button id="lockedClear" type="button" class="locked-clear" title="Clear selected subtitle" aria-label="Clear selected subtitle">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
       </div>
 
       <!-- Detected Streams -->
@@ -103,9 +118,9 @@
       </section>
 
       <div id="footerPageRow" class="page-url-footer" hidden>
-        <button id="playPageFooterBtn" type="button" class="btn btn--plain">
+        <a id="playPageFooterBtn" href="#" class="btn btn--plain">
           Open Page URL in Player
-        </button>
+        </a>
       </div>
 
       <p id="statusLbl" class="status-banner" role="status" aria-live="polite" hidden></p>
@@ -297,12 +312,19 @@
           <span class="list-header-title">Playback</span>
         </div>
         <div class="list">
+          <div class="list-row list-row--stacked">
+            <span class="row-label">Launch Method</span>
+            <div class="segmented" role="group" aria-label="Android Launch Method">
+              <button id="modeBridgeBtn" type="button" aria-pressed="true">Bridge APK</button>
+              <button id="modeDirectBtn" type="button" aria-pressed="false">Direct Intent</button>
+            </div>
+          </div>
           <div class="list-row">
             <span class="row-label" id="autoPauseLabel">Auto-Pause Browser Video</span>
             <button id="autoPauseSwitch" type="button" class="switch" role="switch" aria-checked="true" aria-labelledby="autoPauseLabel"></button>
           </div>
         </div>
-        <p class="list-footer">For strict Referer-locked streams, tap Headers on any stream to copy mpv.conf lines for mpvKt or mpv-android.</p>
+        <p class="list-footer">Bridge APK auto-opens mpvKt/mpvEx/mpv/MX with video URL, subtitles, and anti-403 headers in 1 tap. Use Direct Intent if you haven't installed the Bridge APK.</p>
       </section>
     </main>
   </section>

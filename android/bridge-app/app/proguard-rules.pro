@@ -1,0 +1,2 @@
+-keep class com.webtoexternalplay.bridge.** { *; }
+-keep class androidx.core.content.FileProvider { *; }

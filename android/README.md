@@ -1,41 +1,57 @@
 # Web to External Play — Android Edition
 
-A mobile-friendly companion to the Windows setup: **sniffs `.m3u8` / `.mp4` / `.mpd` streams** in **Lemur Browser** or **Mises Browser**, launches **mpvKt**, **mpvEx**, **mpv-android**, or **MX Player** via Android `intent://` links, and offers a full **Website + External Subtitle Engine** with 1-tap clean-filename subtitle downloads.
+A mobile-friendly companion to the Windows setup: **sniffs `.m3u8` / `.mp4` / `.mpd` streams** in **Lemur Browser** or **Mises Browser**, **auto-launches `mpvKt`, `mpvEx`, `mpv-android`, or `MX Player` with 1 tap**, and automatically attaches **subtitles + anti-403 `Referer`/`Origin`/`User-Agent` headers** via the tiny open-source **Companion Bridge APK**.
 
 ---
 
-## Step 1: Install the Apps on Android
+## Step 1: Install Your Browser & External Player
 1. **Browser (with Chrome extension support):**
-   - **Lemur Browser** (Play Store) — best for local extension sideloading.
-   - Or **Mises Browser** (Play Store).
-2. **External Player:**
+   - **Lemur Browser** (Play Store) — easiest `.crx` sideloading.
+   - Or **Mises Browser** / **Kiwi Browser**.
+2. **External Player (pick any one):**
    - **mpvKt** (`live.mehiz.mpvkt`, recommended — modern Material UI on `libmpv`)
    - **mpvEx** (`app.marlboroadvance.mpvex`, Material 3 Expressive fork on `libmpv`)
-   - Or **mpv-android** (`is.xyz.mpv`)
-   - Or **MX Player** (`com.mxtech.videoplayer.ad`)
+   - **mpv-android** (`is.xyz.mpv`)
+   - **MX Player** (`com.mxtech.videoplayer.pro` / `com.mxtech.videoplayer.ad`)
 
 ---
 
-## Step 2: Install the Extension on Your Phone
-1. Copy **`web-to-external-play-android-v1.2.0.zip`** from the Releases page to your phone's `Download/` folder.
-2. Open **Lemur Browser** → menu → **Extensions** → enable **Developer mode**.
-3. Load the unpacked folder (extract `web-to-external-play-android-v1.2.0.zip` so `manifest.json` is inside it) **or**, if your browser asks for a `.crx` file:
-   - On your PC, open `chrome://extensions` → **Pack extension** → select `android\extension` → copy the generated `.crx` to your phone and install it via **Install from local file (.crx)**.
+## Step 2: Install the Companion Bridge APK (Recommended — Full 1-Tap Launch)
+Android browsers cannot attach `Uri[]` subtitle arrays or custom HTTP headers inside a browser `intent://` link. The tiny open-source **Companion Bridge APK** (`android/bridge-app/`) solves this just like the Windows protocol handler:
+
+1. Download **`web-to-external-play-android-bridge-v1.3.0.apk`** from the [Releases page](https://github.com/rahathasan452/web-to-external-play/releases/latest) and install it on your phone.
+2. Open **External Play Bridge** once to confirm it detects your installed player (`mpvKt`, `mpvEx`, `mpv-android`, or `MX Player`).
+3. You never have to open it again — it runs transparently in the background when you tap **Play** in the extension:
+   - Decodes the video URL, title, `Referer`, `Origin`, and `User-Agent`.
+   - Downloads & extracts the best or chosen subtitle (`.srt`/`.vtt`/`.ass`, including `.zip`, `.gz`, and `Referer`-locked site subtitles) into a clean filename.
+   - Immediately pops up your chosen player via native `Intent.ACTION_VIEW` with video, subtitle (`subs` / `subs.enable` / `subs.name`), and anti-403 `headers` preloaded.
+
+> **Prefer no APK?** Open the extension's **Settings → Launch Method → Direct Intent**. Tapping **Play** still auto-pops up your player synchronously with video URL + title (without auto-attached subtitles or custom headers), and you can tap the download icon on any subtitle to save it manually to `Download/`.
 
 ---
 
-## Step 3: Paste the Phone `mpv.conf` (for Bangla & Resume)
-1. Open **mpvKt** or **mpv-android** → **Settings → Advanced → Edit `mpv.conf`**.
+## Step 3: Install the Android Extension (1-Tap `.crx`)
+1. Download **`web-to-external-play-android-v1.3.0.crx`** from the [Releases page](https://github.com/rahathasan452/web-to-external-play/releases/latest) directly on your phone.
+2. Open **Lemur Browser** (or **Mises Browser**) → **Extensions** → enable **Developer mode**.
+3. Tap **`+ (from .zip/.crx/.user.js)`** (or **Install from local file**) and pick `web-to-external-play-android-v1.3.0.crx`.
+   - *(Alternative)* If your browser prefers unpacked folders, download `web-to-external-play-android-v1.3.0.zip`, extract it, and load the extracted folder.
+
+---
+
+## Step 4: Paste the Phone `mpv.conf` (for Bangla & Resume)
+1. Open **mpvKt**, **mpvEx**, or **mpv-android** → **Settings → Advanced → Edit `mpv.conf`**.
 2. Paste the contents of [`mpv.conf`](./mpv.conf).
-3. *(Optional, for sharp Bangla shaping with Kalpurush)* Copy `C:\Windows\Fonts\kalpurush.ttf` from your PC to your phone's `mpv` fonts folder (or select `Nirmala`/system Bengali font in mpv settings).
+3. *(Optional, for sharp Bangla shaping with Kalpurush)* Copy `C:\Windows\Fonts\kalpurush.ttf` from your PC to your phone's `mpv` fonts folder (or select a Bengali system font in mpv settings).
 
 ---
 
-## Honest Limits on Android vs Windows
-Android browsers cannot run a local PowerShell/`yt-dlp` companion script in the background, so a few differences apply:
-- **Works 1-tap:** Stream sniffing (`.m3u8`/`.mp4`/`.mpd`), `MASTER` / resolution probe, `ENCRYPTED` detection, auto-pausing the tab, `intent://` handoff to `mpvKt` / `mpv-android` / `MX Player`, Watch History (last 10), and 1-tap subtitle downloads (prioritizes plain `.srt` from **OS-v3** & **Addic7ed** so you don't need to unzip!).
-- **Subtitles:** Android `intent://` links from a browser can't reliably attach `Uri[]` subtitle arrays, so tap **`Subs`** → tap a subtitle to download it to `Download/`, then pick it inside **mpv → Subtitles → Open file**.
-- **Strict `Referer`-locked CDNs:** Stock `mpv-android` ignores some custom `intent://` headers. Tap **`Hdr`** on a stream to copy `referrer=...` + `http-header-fields=Origin: ...` lines into `mpv.conf` if a host returns `403`.
-- **Even simpler Android alternatives** (if you don't want a browser extension at all):
-  - **CloudStream** (for movies/shows/anime — built-in player, automatic headers, auto-subtitles).
-  - **1DM+ Browser** (built-in sniffer that passes headers directly to MX Player / mpv).
+## How 1-Tap Subtitle Switching Works on Android
+- On launch, the extension automatically attaches the best matching **Site Subtitle** in your preferred language (when **Auto** is enabled).
+- Want a different subtitle (from **Site** or **External** search)? Open **Choose Subtitle** → tap any subtitle row:
+  - In **Bridge APK** mode, tapping a subtitle immediately locks it and launches your player with that exact subtitle attached.
+  - Want just the file? Tap the **download** button on the right of any subtitle row to save a clean `.srt`/`.vtt`/`.ass` to `Download/`.
+
+---
+
+## Building the Companion Bridge APK from Source
+The entire Android Companion Bridge is ~200 lines of pure Kotlin in [`android/bridge-app/`](./bridge-app/) with zero telemetry and zero third-party SDKs (only `androidx.core:core-ktx` for `FileProvider`). GitHub Actions automatically builds and signs the release APK via [`.github/workflows/build-android-bridge.yml`](../.github/workflows/build-android-bridge.yml).

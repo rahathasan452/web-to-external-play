@@ -676,6 +676,7 @@ chrome.webRequest.onErrorOccurred.addListener(cleanupReq, { urls: ["<all_urls>"]
 
 chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
   if (changeInfo.url) {
+    chrome.storage.session.remove(`${getTabKey(tabId)}_locked`).catch(() => {});
     enqueueTabUpdate(tabId, (state) => {
       state.streams = [];
       state.subs = [];
@@ -686,7 +687,7 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => {
-  chrome.storage.session.remove(getTabKey(tabId)).catch(() => {});
+  chrome.storage.session.remove([getTabKey(tabId), `${getTabKey(tabId)}_locked`]).catch(() => {});
   writeQueues.delete(tabId);
 });
 

@@ -28,6 +28,9 @@ const pMx = document.getElementById("pMx");
 const pAny = document.getElementById("pAny");
 
 const subEntrySummary = document.getElementById("subEntrySummary");
+const lockedPill = document.getElementById("lockedPill");
+const lockedText = document.getElementById("lockedText");
+const lockedClear = document.getElementById("lockedClear");
 
 const streamCountLbl = document.getElementById("streamCountLbl");
 const sortGroup = document.getElementById("sortGroup");
@@ -69,7 +72,12 @@ const clearHistoryBtn = document.getElementById("clearHistoryBtn");
 const subLangSel = document.getElementById("subLangSel");
 const subdlKeyInput = document.getElementById("subdlKeyInput");
 const wyzieKeyInput = document.getElementById("wyzieKeyInput");
+const modeBridgeBtn = document.getElementById("modeBridgeBtn");
+const modeDirectBtn = document.getElementById("modeDirectBtn");
 const autoPauseSwitch = document.getElementById("autoPauseSwitch");
+
+const BRIDGE_PACKAGE = "com.webtoexternalplay.bridge";
+const BRIDGE_FALLBACK_URL = "https://github.com/rahathasan452/web-to-external-play/releases/latest";
 
 const PLAYER_PACKAGES = {
   mpvkt: "live.mehiz.mpvkt",
@@ -170,6 +178,7 @@ function normalizeLang(raw) {
 let currentView = "home";
 let pickerTab = "site";
 let selectedPlayer = "mpvkt";
+let launchMode = "bridge"; // "bridge" | "direct"
 let sortMode = "best";
 let autoPauseEnabled = true;
 let allLangsEnabled = false;
@@ -177,6 +186,7 @@ let showHiddenClips = false;
 let activeTab = null;
 let tabState = { streams: [], subs: [] };
 let domStreams = [];
+let lockedSub = null; // { url, name, lang, source, referer, label }
 let activeMatch = null;
 let isKeywordMode = false;
 let cachedMatchSubs = [];
@@ -282,7 +292,17 @@ function makeEmptyCell(title, desc, actionOpts) {
   return wrap;
 }
 
-function buildAndroidIntentUri(streamUrl, opts = {}) {
+function encodeBase64Url(obj) {
+  const json = JSON.stringify(obj);
+  const bytes = new TextEncoder().encode(json);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function buildDirectIntentUri(streamUrl, opts = {}) {
   let scheme = "https";
   let noScheme = streamUrl || "";
   const m = noScheme.match(/^(https?):\/\/(.*)$/i);
@@ -293,9 +313,6 @@ function buildAndroidIntentUri(streamUrl, opts = {}) {
 
   const pkg = opts.packageName || "";
   const title = (opts.title || "").trim();
-  const referer = (opts.referer || "").trim();
-  const origin = (opts.origin || "").trim();
-  const playerKey = opts.playerKey || "mpvkt";
 
   const parts = [
     `scheme=${scheme}`,
@@ -305,16 +322,114 @@ function buildAndroidIntentUri(streamUrl, opts = {}) {
   if (pkg) parts.push(`package=${pkg}`);
   if (title) parts.push(`S.title=${encodeURIComponent(title)}`);
 
-  if (referer) {
-    const hdrLine = origin ? `Referer: ${referer}\\nOrigin: ${origin}` : `Referer: ${referer}`;
-    if (playerKey === "mx") {
-      parts.push(`S.Referer=${encodeURIComponent(referer)}`);
-    } else {
-      parts.push(`S.http-header-fields=${encodeURIComponent(hdrLine)}`);
-    }
+  return `intent://${noScheme}#Intent;${parts.join(";")};end`;
+}
+
+function pickBestSiteSub() {
+  const subs = getNormalizedSiteSubs();
+  if (subs.length === 0) return null;
+  const sVal = parseInt(pickerSeasonInput.value, 10) || 0;
+  const eVal = parseInt(pickerEpisodeInput.value, 10) || 0;
+  const ranked = [...subs].sort((a, b) =>
+    scoreSiteSub(b, subLangSel.value, sVal, eVal) - scoreSiteSub(a, subLangSel.value, sVal, eVal) ||
+    (b.ts || 0) - (a.ts || 0)
+  );
+  return ranked[0] || null;
+}
+
+function buildLaunchHref(stream, opts = {}) {
+  if (!stream || !stream.url) return "#";
+  const isPage = Boolean(opts.isPage);
+  const referer = isPage ? "" : (stream.referer || (activeTab && activeTab.url ? activeTab.url : ""));
+  let origin = isPage ? "" : (stream.origin || "");
+  if (!isPage && !origin && referer) {
+    try { origin = new URL(referer).origin; } catch {}
+  }
+  const titleVal = (opts.title !== undefined ? opts.title : pickerTitleInput.value).trim();
+
+  if (launchMode === "direct") {
+    return buildDirectIntentUri(stream.url, {
+      packageName: PLAYER_PACKAGES[selectedPlayer] || "",
+      playerKey: selectedPlayer,
+      title: titleVal
+    });
   }
 
-  return `intent://${noScheme}#Intent;${parts.join(";")};end`;
+  // Bridge APK mode: full video URL + subtitles + Referer/Origin headers via mpvplay://
+  const sub = opts.subOverride || (!isPage ? (lockedSub || pickBestSiteSub()) : null);
+  const payload = {
+    url: stream.url,
+    mode: isPage ? "page" : "stream",
+    player: selectedPlayer,
+    title: titleVal,
+    referer,
+    origin,
+    ua: navigator.userAgent || ""
+  };
+  if (sub && sub.url) {
+    payload.subUrl = sub.url;
+    if (sub.name) payload.subName = sub.name;
+    if (sub.lang && sub.lang !== "und") payload.subLang = sub.lang;
+    if (sub.source) payload.subSource = sub.source;
+    if (sub.referer) payload.subReferer = sub.referer;
+  }
+
+  const d = encodeBase64Url(payload);
+  return `intent://open?d=${d}#Intent;scheme=mpvplay;package=${BRIDGE_PACKAGE};S.browser_fallback_url=${encodeURIComponent(BRIDGE_FALLBACK_URL)};end`;
+}
+
+function onSyncLaunchTap(stream, opts = {}) {
+  if (!stream || !stream.url) return;
+  const isPage = Boolean(opts.isPage);
+  const referer = isPage ? "" : (stream.referer || (activeTab && activeTab.url ? activeTab.url : ""));
+  let origin = isPage ? "" : (stream.origin || "");
+  if (!isPage && !origin && referer) {
+    try { origin = new URL(referer).origin; } catch {}
+  }
+  const titleVal = (opts.title !== undefined ? opts.title : pickerTitleInput.value).trim();
+  // Fire pause + history in background WITHOUT awaiting or blocking native synchronous <a href="intent://...">
+  pauseBrowserTabMedia();
+  saveHistoryEntry({
+    url: stream.url,
+    mode: isPage ? "page" : "stream",
+    referer,
+    origin,
+    title: titleVal || stream.url
+  });
+  showStatus(`Opening in ${PLAYER_LABELS[selectedPlayer]}…`);
+}
+
+function setLaunchModeUI(mode) {
+  launchMode = mode === "direct" ? "direct" : "bridge";
+  modeBridgeBtn.setAttribute("aria-pressed", String(launchMode === "bridge"));
+  modeDirectBtn.setAttribute("aria-pressed", String(launchMode === "direct"));
+  renderStreams();
+  if (currentView === "picker") {
+    if (pickerTab === "site") renderSiteSubsTab();
+    else renderSubPickList();
+  }
+}
+
+function setLockedSub(info, persist = true) {
+  lockedSub = info;
+  if (lockedSub && lockedSub.label) {
+    lockedText.textContent = lockedSub.label;
+    lockedText.title = lockedSub.label;
+    lockedPill.hidden = false;
+  } else {
+    lockedText.textContent = "";
+    lockedText.title = "";
+    lockedPill.hidden = true;
+  }
+  if (persist && activeTab && activeTab.id) {
+    const lockKey = `tab_${activeTab.id}_locked`;
+    if (lockedSub && lockedSub.label) {
+      chrome.storage.session.set({ [lockKey]: lockedSub }).catch(() => {});
+    } else {
+      chrome.storage.session.remove(lockKey).catch(() => {});
+    }
+  }
+  renderStreams();
 }
 
 function getWantedLangs() {
@@ -443,6 +558,7 @@ function normalizeSiteSubForUI(raw) {
     lang: langInfo.lang,
     lang2: langInfo.lang2,
     langName: raw.langName && raw.langName !== "Unknown" ? raw.langName : langInfo.langName,
+    source: "Site",
     format: (raw.format || (/\.vtt(\?|$)/i.test(raw.url) ? "vtt" : (/\.ass(\?|$)/i.test(raw.url) ? "ass" : "srt"))).toLowerCase(),
     qualityTag: raw.qualityTag || extractQualityTag(name),
     hi: Boolean(raw.hi),
@@ -551,67 +667,10 @@ async function saveHistoryEntry(entry) {
   } catch {}
 }
 
-async function launchStream(stream, opts = {}) {
-  await pauseBrowserTabMedia();
-
-  const isPage = Boolean(opts.isPage);
-  const referer = isPage ? "" : (stream.referer || (activeTab && activeTab.url ? activeTab.url : ""));
-  let origin = isPage ? "" : (stream.origin || "");
-  if (!isPage && !origin && referer) {
-    try { origin = new URL(referer).origin; } catch {}
-  }
-  const titleVal = (opts.title !== undefined ? opts.title : pickerTitleInput.value).trim();
-
-  const intentUri = buildAndroidIntentUri(stream.url, {
-    packageName: PLAYER_PACKAGES[selectedPlayer] || "",
-    playerKey: selectedPlayer,
-    title: titleVal,
-    referer,
-    origin
-  });
-
-  await saveHistoryEntry({
-    url: stream.url,
-    mode: isPage ? "page" : "stream",
-    referer,
-    origin,
-    title: titleVal || stream.url
-  });
-
-  let triggered = false;
-  if (activeTab && activeTab.id && chrome.scripting) {
-    try {
-      await chrome.scripting.executeScript({
-        target: { tabId: activeTab.id, allFrames: false },
-        func: (uri) => {
-          const a = document.createElement("a");
-          a.href = uri;
-          a.style.display = "none";
-          document.documentElement.appendChild(a);
-          a.click();
-          setTimeout(() => { try { a.remove(); } catch {} }, 600);
-        },
-        args: [intentUri]
-      });
-      triggered = true;
-    } catch {}
-  }
-
-  if (!triggered) {
-    try {
-      intentLink.href = intentUri;
-      intentLink.click();
-      triggered = true;
-    } catch {}
-  }
-
-  if (!triggered) {
-    try {
-      await chrome.tabs.create({ url: intentUri });
-    } catch {}
-  }
-
-  showStatus(`Opening in ${PLAYER_LABELS[selectedPlayer]}…`);
+function setAnchorDisabled(el, disabled) {
+  el.classList.toggle("btn--disabled", Boolean(disabled));
+  el.setAttribute("aria-disabled", String(Boolean(disabled)));
+  if (disabled) el.setAttribute("href", "#");
 }
 
 function parseHeightNum(q) {
@@ -803,12 +862,17 @@ function renderStreams() {
 
   const label = PLAYER_LABELS[selectedPlayer];
   const hasHttpTab = Boolean(activeTab && activeTab.url && /^https?:\/\//i.test(activeTab.url));
-  playPageBtn.disabled = !hasHttpTab;
-  playPageFooterBtn.disabled = !hasHttpTab;
+  setAnchorDisabled(playPageBtn, !hasHttpTab);
+  setAnchorDisabled(playPageFooterBtn, !hasHttpTab);
+  if (hasHttpTab) {
+    const pageHref = buildLaunchHref({ url: activeTab.url, referer: "", origin: "" }, { isPage: true });
+    playPageBtn.href = pageHref;
+    playPageFooterBtn.href = pageHref;
+  }
 
   if (all.length === 0) {
     setHeroState("", "Waiting for Video");
-    playTopBtn.disabled = true;
+    setAnchorDisabled(playTopBtn, true);
     playTopLabel.textContent = "Waiting for Video…";
     playPageBtn.hidden = !hasHttpTab;
     footerPageRow.hidden = true;
@@ -831,7 +895,8 @@ function renderStreams() {
     setHeroState("ready", "Ready");
   }
 
-  playTopBtn.disabled = false;
+  setAnchorDisabled(playTopBtn, !top);
+  if (top) playTopBtn.href = buildLaunchHref(top);
   playTopLabel.textContent = `Play in ${label}`;
   playPageBtn.hidden = true;
   footerPageRow.hidden = !hasHttpTab;
@@ -941,12 +1006,13 @@ function renderStreams() {
       }
     });
 
-    const playBtn = document.createElement("button");
-    playBtn.type = "button";
+    const playBtn = document.createElement("a");
+    playBtn.href = buildLaunchHref(s);
     playBtn.className = "row-tap-btn row-tap-btn--play";
+    playBtn.setAttribute("role", "button");
     playBtn.setAttribute("aria-label", `Play ${shortHost(s.url)} in ${label}`);
     playBtn.appendChild(ICONS.play());
-    playBtn.addEventListener("click", () => launchStream(s));
+    playBtn.addEventListener("click", () => onSyncLaunchTap(s));
 
     actions.appendChild(hdrBtn);
     actions.appendChild(copyBtn);
@@ -1282,11 +1348,34 @@ function renderSiteSubsTab() {
     return;
   }
 
+  const topStream = getTopStream();
   shown.forEach((sub) => {
     const mismatch = detectEpisodeMismatch(sub.name, sVal, eVal);
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "list-row";
+    const isSelected = Boolean(lockedSub && lockedSub.url === sub.url);
+    const ext = /^(vtt|ass|ssa)$/i.test(sub.format) ? `.${sub.format}` : ".srt";
+    const tag = sub.lang2 ? `[${sub.lang2.toUpperCase()}] ` : "";
+    const subObj = {
+      url: sub.url,
+      name: sub.name,
+      lang: sub.lang,
+      source: "Site",
+      referer: sub.referer || (activeTab && activeTab.url ? activeTab.url : ""),
+      label: `${tag}${sub.name} · Site`
+    };
+
+    const row = document.createElement("div");
+    row.className = `list-row sub-row-split${isSelected ? " picker-row--selected" : ""}`;
+
+    const useBridgeLaunch = launchMode === "bridge" && Boolean(topStream);
+    const pickEl = document.createElement(useBridgeLaunch ? "a" : "button");
+    pickEl.className = "sub-row-pick";
+    if (useBridgeLaunch) {
+      pickEl.href = buildLaunchHref(topStream, { subOverride: subObj });
+      pickEl.style.textDecoration = "none";
+      pickEl.setAttribute("role", "button");
+    } else {
+      pickEl.type = "button";
+    }
 
     const main = document.createElement("div");
     main.className = "picker-row-main";
@@ -1313,14 +1402,36 @@ function renderSiteSubsTab() {
 
     main.appendChild(titleEl);
     main.appendChild(metaRow);
-    btn.appendChild(main);
-    btn.appendChild(ICONS.download());
-    btn.addEventListener("click", () => {
-      const ext = /^(vtt|ass|ssa)$/i.test(sub.format) ? `.${sub.format}` : ".srt";
-      const tag = sub.lang2 ? `[${sub.lang2.toUpperCase()}] ` : "";
+    pickEl.appendChild(main);
+    if (isSelected) pickEl.appendChild(ICONS.check("row-check"));
+
+    pickEl.addEventListener("click", () => {
+      if (launchMode === "bridge") {
+        setLockedSub(subObj);
+        if (topStream) {
+          onSyncLaunchTap(topStream, { subOverride: subObj });
+        } else {
+          showView("home");
+          showStatus(`Selected "${sub.name}" for next Play.`);
+        }
+      } else {
+        triggerSubtitleDownload(sub.url, `${tag}${sub.name}${ext}`);
+      }
+    });
+
+    const dlBtn = document.createElement("button");
+    dlBtn.type = "button";
+    dlBtn.className = "sub-row-dl";
+    dlBtn.title = "Download subtitle file";
+    dlBtn.setAttribute("aria-label", `Download ${sub.name}`);
+    dlBtn.appendChild(ICONS.download());
+    dlBtn.addEventListener("click", () => {
       triggerSubtitleDownload(sub.url, `${tag}${sub.name}${ext}`);
     });
-    siteSubList.appendChild(btn);
+
+    row.appendChild(pickEl);
+    row.appendChild(dlBtn);
+    siteSubList.appendChild(row);
   });
 }
 
@@ -1351,13 +1462,38 @@ function renderSubPickList() {
     subPickList.appendChild(makeEmptyCell("", msg));
     return;
   }
-  subSectionLabel.textContent = `Download Subtitle (${shown.length})`;
+  const topStream = getTopStream();
+  subSectionLabel.textContent = launchMode === "bridge"
+    ? `External Subtitles (${shown.length})`
+    : `Download Subtitle (${shown.length})`;
 
   shown.forEach((sub) => {
     const mismatch = activeMatch && activeMatch.type === "series" ? detectEpisodeMismatch(sub.name, sVal, eVal) : null;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "list-row";
+    const isSelected = Boolean(lockedSub && lockedSub.url === sub.url);
+    const tag = sub.lang2 ? `[${sub.lang2.toUpperCase()}] ` : "";
+    const ext = sub.isZip ? ".zip" : (sub.isGz ? ".srt.gz" : ".srt");
+    const subObj = {
+      url: sub.url,
+      name: sub.name,
+      lang: sub.lang,
+      source: sub.source,
+      referer: "",
+      label: `${tag}${sub.name} · ${sub.source}`
+    };
+
+    const row = document.createElement("div");
+    row.className = `list-row sub-row-split${isSelected ? " picker-row--selected" : ""}`;
+
+    const useBridgeLaunch = launchMode === "bridge" && Boolean(topStream);
+    const pickEl = document.createElement(useBridgeLaunch ? "a" : "button");
+    pickEl.className = "sub-row-pick";
+    if (useBridgeLaunch) {
+      pickEl.href = buildLaunchHref(topStream, { subOverride: subObj });
+      pickEl.style.textDecoration = "none";
+      pickEl.setAttribute("role", "button");
+    } else {
+      pickEl.type = "button";
+    }
 
     const main = document.createElement("div");
     main.className = "picker-row-main";
@@ -1383,15 +1519,36 @@ function renderSubPickList() {
 
     main.appendChild(titleEl);
     main.appendChild(metaRow);
-    btn.appendChild(main);
-    btn.appendChild(ICONS.download());
+    pickEl.appendChild(main);
+    if (isSelected) pickEl.appendChild(ICONS.check("row-check"));
 
-    btn.addEventListener("click", () => {
-      const tag = sub.lang2 ? `[${sub.lang2.toUpperCase()}] ` : "";
-      const ext = sub.isZip ? ".zip" : (sub.isGz ? ".srt.gz" : ".srt");
+    pickEl.addEventListener("click", () => {
+      if (launchMode === "bridge") {
+        setLockedSub(subObj);
+        if (topStream) {
+          onSyncLaunchTap(topStream, { subOverride: subObj });
+        } else {
+          showView("home");
+          showStatus(`Selected "${sub.name}" for next Play.`);
+        }
+      } else {
+        triggerSubtitleDownload(sub.url, `${tag}${sub.name}${ext}`);
+      }
+    });
+
+    const dlBtn = document.createElement("button");
+    dlBtn.type = "button";
+    dlBtn.className = "sub-row-dl";
+    dlBtn.title = "Download subtitle file";
+    dlBtn.setAttribute("aria-label", `Download ${sub.name}`);
+    dlBtn.appendChild(ICONS.download());
+    dlBtn.addEventListener("click", () => {
       triggerSubtitleDownload(sub.url, `${tag}${sub.name}${ext}`);
     });
-    subPickList.appendChild(btn);
+
+    row.appendChild(pickEl);
+    row.appendChild(dlBtn);
+    subPickList.appendChild(row);
   });
 }
 
@@ -1829,17 +1986,16 @@ async function renderHistory() {
     info.appendChild(t);
     info.appendChild(m);
 
-    const pb = document.createElement("button");
-    pb.type = "button";
+    const histStream = { url: h.url, referer: h.referer || "", origin: h.origin || "" };
+    const histOpts = { isPage: h.mode === "page", title: h.title || "" };
+    const pb = document.createElement("a");
+    pb.href = buildLaunchHref(histStream, histOpts);
     pb.className = "row-tap-btn row-tap-btn--play";
+    pb.setAttribute("role", "button");
     pb.setAttribute("aria-label", `Play ${h.title || "video"}`);
     pb.appendChild(ICONS.play());
     pb.addEventListener("click", () => {
-      showView("home");
-      launchStream(
-        { url: h.url, referer: h.referer || "", origin: h.origin || "" },
-        { isPage: h.mode === "page", title: h.title || "" }
-      );
+      onSyncLaunchTap(histStream, histOpts);
     });
 
     row.appendChild(info);
@@ -1864,6 +2020,7 @@ function handleEpisodeChange() {
 async function init() {
   const prefs = await chrome.storage.local.get({
     player: "mpvkt",
+    launchMode: "bridge",
     sortMode: "best",
     subLang: "dual",
     autoPause: true,
@@ -1876,6 +2033,7 @@ async function init() {
   subdlKeyInput.value = prefs.subdlKey || "";
   wyzieKeyInput.value = prefs.wyzieKey || "";
   setSortUI(prefs.sortMode);
+  setLaunchModeUI(prefs.launchMode);
   setPlayerUI(prefs.player);
 
   const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -1889,9 +2047,14 @@ async function init() {
   if (parsed.episode) pickerEpisodeInput.value = parsed.episode;
 
   const key = `tab_${activeTab.id}`;
-  const data = await chrome.storage.session.get(key);
+  const lockKey = `${key}_locked`;
+  const data = await chrome.storage.session.get([key, lockKey]);
   tabState = data[key] || { streams: [], subs: [] };
-  renderStreams();
+  if (data[lockKey] && data[lockKey].label) {
+    setLockedSub(data[lockKey], false);
+  } else {
+    renderStreams();
+  }
 
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "session" && changes[key]) {
@@ -2029,17 +2192,40 @@ clearHistoryBtn.addEventListener("click", async () => {
 keywordSubBtn.addEventListener("click", searchKeywordSubtitles);
 subFilterInput.addEventListener("input", renderSubPickList);
 
-playTopBtn.addEventListener("click", () => {
-  const top = getTopStream();
-  if (top) launchStream(top);
+// Launch Mode & Subtitle Lock Controls
+modeBridgeBtn.addEventListener("click", () => {
+  setLaunchModeUI("bridge");
+  chrome.storage.local.set({ launchMode: "bridge" });
+});
+modeDirectBtn.addEventListener("click", () => {
+  setLaunchModeUI("direct");
+  chrome.storage.local.set({ launchMode: "direct" });
+});
+lockedClear.addEventListener("click", () => {
+  setLockedSub(null);
+  showStatus("Cleared selected subtitle.");
 });
 
-const openCurrentPage = () => {
-  if (activeTab && activeTab.url && /^https?:\/\//i.test(activeTab.url)) {
-    launchStream({ url: activeTab.url, referer: "", origin: "" }, { isPage: true });
+playTopBtn.addEventListener("click", (e) => {
+  const top = getTopStream();
+  if (!top) {
+    e.preventDefault();
+    return;
   }
+  playTopBtn.href = buildLaunchHref(top);
+  onSyncLaunchTap(top);
+});
+
+const onPageAnchorClick = (anchor) => (e) => {
+  if (!activeTab || !activeTab.url || !/^https?:\/\//i.test(activeTab.url)) {
+    e.preventDefault();
+    return;
+  }
+  const pageStream = { url: activeTab.url, referer: "", origin: "" };
+  anchor.href = buildLaunchHref(pageStream, { isPage: true });
+  onSyncLaunchTap(pageStream, { isPage: true });
 };
-playPageBtn.addEventListener("click", openCurrentPage);
-playPageFooterBtn.addEventListener("click", openCurrentPage);
+playPageBtn.addEventListener("click", onPageAnchorClick(playPageBtn));
+playPageFooterBtn.addEventListener("click", onPageAnchorClick(playPageFooterBtn));
 
 init();
