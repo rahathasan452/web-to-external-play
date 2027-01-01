@@ -95,6 +95,9 @@ class LaunchActivity : Activity() {
                 null
             }
             runOnUiThread {
+                if (subUrl.isNotEmpty() && resolvedSub != null && resolvedSub.third) {
+                    Toast.makeText(this, "Subtitle proxy failed — trying direct URL", Toast.LENGTH_SHORT).show()
+                }
                 launchPlayer(
                     videoUrl = videoUrl,
                     playerKey = playerKey,
@@ -110,6 +113,7 @@ class LaunchActivity : Activity() {
         }
     }
 
+    // Returns Triple(uri, displayTitle, fellBackToRemoteUrl)
     private fun resolveSubtitleUri(
         subUrl: String,
         subName: String,
@@ -117,7 +121,7 @@ class LaunchActivity : Activity() {
         subSource: String,
         subReferer: String,
         ua: String
-    ): Pair<Uri, String> {
+    ): Triple<Uri, String, Boolean> {
         val cleanName = sanitizeName(subName.ifBlank { guessNameFromUrl(subUrl) })
         val displayTitle = buildString {
             if (subLang.isNotBlank() && subLang != "und") {
@@ -135,20 +139,52 @@ class LaunchActivity : Activity() {
 
         // HLS subtitle playlists (.m3u8) stream directly
         if (Regex("\\.m3u8(\\?|#|$)", RegexOption.IGNORE_CASE).containsMatchIn(subUrl)) {
-            return Pair(Uri.parse(subUrl), displayTitle)
+            return Triple(Uri.parse(subUrl), displayTitle, false)
         }
 
+        val unwrapped = unwrapBase64InnerUrl(subUrl)
         val downloaded = downloadSubtitleFile(subUrl, cleanName, subLang, subSource, subReferer, ua)
+            ?: if (unwrapped != null && unwrapped != subUrl) {
+                downloadSubtitleFile(unwrapped, cleanName, subLang, subSource, "", ua)
+            } else {
+                null
+            }
+
         if (downloaded != null) {
             return try {
                 val contentUri = FileProvider.getUriForFile(this, "$packageName.fileprovider", downloaded)
-                Pair(contentUri, displayTitle)
+                Triple(contentUri, displayTitle, false)
             } catch (e: Exception) {
                 Log.w(TAG, "FileProvider URI failed, falling back to URL", e)
-                Pair(Uri.parse(subUrl), displayTitle)
+                Triple(Uri.parse(unwrapped ?: subUrl), displayTitle, true)
             }
         }
-        return Pair(Uri.parse(subUrl), displayTitle)
+        return Triple(Uri.parse(unwrapped ?: subUrl), displayTitle, true)
+    }
+
+    private fun unwrapBase64InnerUrl(rawUrl: String): String? {
+        return try {
+            val uri = Uri.parse(rawUrl)
+            val segs = uri.pathSegments ?: emptyList()
+            for (i in segs.indices.reversed()) {
+                val token = segs[i].replace(Regex("\\.(srt|vtt|ass|ssa)$", RegexOption.IGNORE_CASE), "")
+                if (token.length in 16..2048 && Regex("^[A-Za-z0-9+/_=-]+$").matches(token)) {
+                    val decoded = try {
+                        String(Base64.decode(token, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING), StandardCharsets.UTF_8).trim()
+                    } catch (_: Exception) {
+                        try {
+                            String(Base64.decode(token, Base64.DEFAULT), StandardCharsets.UTF_8).trim()
+                        } catch (_: Exception) { "" }
+                    }
+                    if (decoded.startsWith("http://", true) || decoded.startsWith("https://", true)) {
+                        return decoded
+                    }
+                }
+            }
+            null
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun downloadSubtitleFile(
@@ -165,10 +201,11 @@ class LaunchActivity : Activity() {
             var hops = 0
             while (hops < 5) {
                 val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 6000
-                    readTimeout = 8000
+                    connectTimeout = 5000
+                    readTimeout = 7000
                     instanceFollowRedirects = false
                     setRequestProperty("User-Agent", ua)
+                    setRequestProperty("Accept", "text/plain, text/vtt, application/x-subrip, */*")
                     val effRef = referer.ifBlank {
                         when {
                             currentUrl.contains("yifysubtitles.ch") -> "https://yifysubtitles.ch/"
@@ -252,9 +289,23 @@ class LaunchActivity : Activity() {
                 subBytes = GZIPInputStream(ByteArrayInputStream(rawBytes)).use { it.readBytes() }
             }
 
-            // Detect real extension from subtitle content
-            val head = String(subBytes, 0, minOf(subBytes.size, 1024), StandardCharsets.UTF_8)
-                .trimStart('\uFEFF', ' ', '\t', '\r', '\n')
+            // Validate content & normalize BOM/CRLF so libmpv fd:// probing never fails
+            val text = String(subBytes, StandardCharsets.UTF_8)
+                .replace("\uFEFF", "")
+                .replace("\r\n", "\n")
+                .replace("\r", "\n")
+                .trimStart('\n', ' ', '\t')
+
+            if (text.length < 10) return null
+            if (text.startsWith("<!DOCTYPE", true) || text.startsWith("<html", true) ||
+                text.startsWith("<head", true) || text.startsWith("<script", true) ||
+                (text.startsWith("{") && !text.contains("-->"))
+            ) {
+                Log.w(TAG, "Rejected non-subtitle response body (HTML/JSON error page)")
+                return null
+            }
+
+            val head = text.take(1024)
             val ext = when {
                 head.startsWith("WEBVTT", ignoreCase = true) -> ".vtt"
                 head.contains("[Script Info]", ignoreCase = true) || Regex("(?m)^Dialogue:").containsMatchIn(head) -> ".ass"
@@ -266,7 +317,7 @@ class LaunchActivity : Activity() {
             val suffix = if (subSource.isNotBlank()) " ($subSource)" else ""
             val stem = "${prefix}${cleanName}${suffix}".take(96).trim().trimEnd('.')
             val outFile = File(subsDir, "$stem$ext")
-            outFile.writeBytes(subBytes)
+            outFile.writeBytes(text.toByteArray(StandardCharsets.UTF_8))
             outFile
         } catch (e: Exception) {
             Log.w(TAG, "Subtitle download failed: ${e.message}")
@@ -313,10 +364,11 @@ class LaunchActivity : Activity() {
             putExtra("headers", hdrs.toTypedArray())
 
             if (subUri != null) {
-                putExtra("subs", arrayOf<Parcelable>(subUri))
-                putExtra("subs.enable", arrayOf<Parcelable>(subUri))
+                putExtra("subs", arrayOf<Uri>(subUri))
+                putExtra("subs.enable", arrayOf<Uri>(subUri))
                 if (subDisplayTitle.isNotBlank()) {
                     putExtra("subs.name", arrayOf(subDisplayTitle))
+                    putExtra("subs.filename", arrayOf(subDisplayTitle))
                 }
                 if (subUri.scheme == "content") {
                     clipData = ClipData.newRawUri("subtitle", subUri)

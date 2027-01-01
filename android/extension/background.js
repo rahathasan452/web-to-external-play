@@ -499,9 +499,25 @@ function enqueueTabUpdate(tabId, updater) {
   return next;
 }
 
-function recordStream(tabId, frameId, url, referer, origin, contentType, sizeBytes) {
+function recordStream(tabId, frameId, url, referer, origin, contentType, sizeBytes, hint) {
   enqueueTabUpdate(tabId, (state) => {
     const now = Date.now();
+    const applyHint = (meta) => {
+      if (!hint || typeof hint !== "object") return meta;
+      if (hint.kind === "MASTER") {
+        meta.kind = "MASTER";
+        meta.score = Math.max(meta.score, 130);
+      } else if (hint.kind === "DASH" && meta.kind === "VIDEO") {
+        meta.kind = "DASH";
+        meta.score = Math.max(meta.score, 90);
+      } else if (hint.kind === "HLS" && meta.kind === "VIDEO") {
+        meta.kind = "HLS";
+        meta.score = Math.max(meta.score, 70);
+      }
+      if (hint.quality && !meta.quality) meta.quality = hint.quality;
+      return meta;
+    };
+
     const existing = state.streams.find((s) => s.url === url);
     if (existing) {
       existing.ts = now;
@@ -514,17 +530,21 @@ function recordStream(tabId, frameId, url, referer, origin, contentType, sizeByt
       if (contentType && !existing.contentType) {
         existing.contentType = contentType;
       }
-      const meta = classifyStream(existing.url, existing.contentType || contentType, existing.sizeBytes || 0);
+      const meta = applyHint(classifyStream(existing.url, existing.contentType || contentType, existing.sizeBytes || 0));
+      if (existing.kind === "MASTER" && meta.kind !== "MASTER") {
+        meta.kind = "MASTER";
+        meta.score = Math.max(meta.score, 130);
+      }
       existing.kind = meta.kind;
-      existing.quality = meta.quality;
+      existing.quality = meta.quality || existing.quality;
       existing.isAudio = meta.isAudio;
       existing.isJunk = meta.isJunk;
-      existing.score = meta.score;
+      existing.score = Math.max(existing.score || 0, meta.score);
       state.streams.sort((a, b) => b.score - a.score || b.ts - a.ts);
       return true;
     }
 
-    const meta = classifyStream(url, contentType, sizeBytes);
+    const meta = applyHint(classifyStream(url, contentType, sizeBytes));
     state.streams.push({
       url,
       frameId: typeof frameId === "number" ? frameId : -1,
@@ -755,6 +775,30 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     }
     if (normalized.length > 0) {
       enqueueTabUpdate(tabId, (state) => mergeSiteSubs(state, normalized));
+    }
+    return false;
+  }
+
+  if (msg && msg.action === "recordSiteStreams" && Array.isArray(msg.streams)) {
+    const tabId = typeof msg.tabId === "number"
+      ? msg.tabId
+      : (sender && sender.tab && typeof sender.tab.id === "number" ? sender.tab.id : -1);
+    if (tabId < 0) return false;
+    const frameId = sender && typeof sender.frameId === "number" ? sender.frameId : -1;
+    const fallbackRef = (typeof msg.frameUrl === "string" && msg.frameUrl) || (sender && sender.url) || "";
+    for (const raw of msg.streams.slice(0, 30)) {
+      if (!raw || typeof raw.url !== "string" || !/^https?:\/\//i.test(raw.url)) continue;
+      if (AD_SKIP_REGEX.test(raw.url) || SEGMENT_SKIP_REGEX.test(raw.url)) continue;
+      const ref = (typeof raw.referer === "string" && raw.referer) || fallbackRef;
+      const ori = (typeof raw.origin === "string" && raw.origin) || (ref ? getOrigin(ref) : "");
+      const kind = typeof raw.kind === "string" ? raw.kind.toUpperCase() : "";
+      const ct = (kind === "MASTER" || kind === "HLS")
+        ? "application/vnd.apple.mpegurl"
+        : (kind === "DASH" ? "application/dash+xml" : "");
+      recordStream(tabId, frameId, raw.url, ref, ori, ct, 0, {
+        kind,
+        quality: typeof raw.quality === "string" ? raw.quality : ""
+      });
     }
     return false;
   }

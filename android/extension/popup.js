@@ -416,7 +416,7 @@ function setLaunchModeUI(mode) {
   }
 }
 
-function setLockedSub(info, persist = true) {
+function setLockedSub(info, persist = true, skipRender = false) {
   lockedSub = info;
   if (lockedSub && lockedSub.label) {
     lockedText.textContent = lockedSub.label;
@@ -435,7 +435,9 @@ function setLockedSub(info, persist = true) {
       chrome.storage.session.remove(lockKey).catch(() => {});
     }
   }
-  renderStreams();
+  if (!skipRender) {
+    renderStreams();
+  }
 }
 
 function getWantedLangs() {
@@ -1050,7 +1052,7 @@ function renderStreams() {
   }
 
   visible
-    .filter((s) => !s.isAudio && !s.isJunk && /\.m3u8/i.test(s.url))
+    .filter((s) => !s.isAudio && !s.isJunk && (/\.m3u8/i.test(s.url) || s.kind === "MASTER" || s.kind === "HLS"))
     .slice(0, 8)
     .forEach((s) => probeMasterPlaylist(s));
 }
@@ -1413,14 +1415,17 @@ function renderSiteSubsTab() {
     main.appendChild(metaRow);
     pickEl.appendChild(main);
     if (isSelected) pickEl.appendChild(ICONS.check("row-check"));
+    else if (useBridgeLaunch) pickEl.appendChild(ICONS.chevron());
 
     pickEl.addEventListener("click", () => {
       if (launchMode === "bridge") {
-        setLockedSub(subObj);
+        // skipRender=true so we NEVER destroy this clicked <a> before Chromium follows its href!
+        setLockedSub(subObj, true, true);
         if (topStream) {
           if (pickEl.tagName === "A") pickEl.href = buildLaunchHref(topStream, { subOverride: subObj });
           onSyncLaunchTap(topStream, { subOverride: subObj });
         } else {
+          renderStreams();
           showView("home");
           showStatus(`Selected "${sub.name}" for next Play.`);
         }
@@ -1429,18 +1434,19 @@ function renderSiteSubsTab() {
       }
     });
 
-    const dlBtn = document.createElement("button");
-    dlBtn.type = "button";
-    dlBtn.className = "sub-row-dl";
-    dlBtn.title = "Download subtitle file";
-    dlBtn.setAttribute("aria-label", `Download ${sub.name}`);
-    dlBtn.appendChild(ICONS.download());
-    dlBtn.addEventListener("click", () => {
-      triggerSubtitleDownload(sub.url, `${tag}${sub.name}${ext}`);
-    });
-
     row.appendChild(pickEl);
-    row.appendChild(dlBtn);
+    if (launchMode !== "bridge") {
+      const dlBtn = document.createElement("button");
+      dlBtn.type = "button";
+      dlBtn.className = "sub-row-dl";
+      dlBtn.title = "Download subtitle file";
+      dlBtn.setAttribute("aria-label", `Download ${sub.name}`);
+      dlBtn.appendChild(ICONS.download());
+      dlBtn.addEventListener("click", () => {
+        triggerSubtitleDownload(sub.url, `${tag}${sub.name}${ext}`);
+      });
+      row.appendChild(dlBtn);
+    }
     siteSubList.appendChild(row);
   });
 }
@@ -1474,7 +1480,7 @@ function renderSubPickList() {
   }
   const topStream = getTopStream();
   subSectionLabel.textContent = launchMode === "bridge"
-    ? `External Subtitles (${shown.length})`
+    ? `Tap Subtitle to Play (${shown.length})`
     : `Download Subtitle (${shown.length})`;
 
   shown.forEach((sub) => {
@@ -1531,14 +1537,17 @@ function renderSubPickList() {
     main.appendChild(metaRow);
     pickEl.appendChild(main);
     if (isSelected) pickEl.appendChild(ICONS.check("row-check"));
+    else if (useBridgeLaunch) pickEl.appendChild(ICONS.chevron());
 
     pickEl.addEventListener("click", () => {
       if (launchMode === "bridge") {
-        setLockedSub(subObj);
+        // skipRender=true so we NEVER destroy this clicked <a> before Chromium follows its href!
+        setLockedSub(subObj, true, true);
         if (topStream) {
           if (pickEl.tagName === "A") pickEl.href = buildLaunchHref(topStream, { subOverride: subObj });
           onSyncLaunchTap(topStream, { subOverride: subObj });
         } else {
+          renderStreams();
           showView("home");
           showStatus(`Selected "${sub.name}" for next Play.`);
         }
@@ -1547,18 +1556,19 @@ function renderSubPickList() {
       }
     });
 
-    const dlBtn = document.createElement("button");
-    dlBtn.type = "button";
-    dlBtn.className = "sub-row-dl";
-    dlBtn.title = "Download subtitle file";
-    dlBtn.setAttribute("aria-label", `Download ${sub.name}`);
-    dlBtn.appendChild(ICONS.download());
-    dlBtn.addEventListener("click", () => {
-      triggerSubtitleDownload(sub.url, `${tag}${sub.name}${ext}`);
-    });
-
     row.appendChild(pickEl);
-    row.appendChild(dlBtn);
+    if (launchMode !== "bridge") {
+      const dlBtn = document.createElement("button");
+      dlBtn.type = "button";
+      dlBtn.className = "sub-row-dl";
+      dlBtn.title = "Download subtitle file";
+      dlBtn.setAttribute("aria-label", `Download ${sub.name}`);
+      dlBtn.appendChild(ICONS.download());
+      dlBtn.addEventListener("click", () => {
+        triggerSubtitleDownload(sub.url, `${tag}${sub.name}${ext}`);
+      });
+      row.appendChild(dlBtn);
+    }
     subPickList.appendChild(row);
   });
 }
@@ -1797,7 +1807,7 @@ async function fetchSubsForMatch(match) {
   subFilterInput.value = "";
   subFilterInput.hidden = true;
   subSection.hidden = false;
-  subSectionLabel.textContent = "Download Subtitle";
+  subSectionLabel.textContent = launchMode === "bridge" ? "Subtitles" : "Download Subtitle";
   subPickList.innerHTML = "";
   subPickList.appendChild(makeEmptyCell("", "Searching subtitle providers…"));
   cachedMatchSubs = [];
@@ -2130,7 +2140,10 @@ historyBtn.addEventListener("click", () => {
   showView("history");
   renderHistory();
 });
-pickerBackBtn.addEventListener("click", () => showView("home"));
+pickerBackBtn.addEventListener("click", () => {
+  showView("home");
+  renderStreams();
+});
 historyBackBtn.addEventListener("click", () => showView("home"));
 settingsBackBtn.addEventListener("click", () => showView("home"));
 

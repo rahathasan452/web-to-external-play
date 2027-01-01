@@ -3,36 +3,73 @@
   window.__wepSubSnifferInstalled = true;
 
   const MSG_TAG = "__wep_site_subs_v1";
+  const STREAM_MSG_TAG = "__wep_site_streams_v1";
   const THUMB_SKIP_RE = /(?:^|[\/._\-?&])(thumb(?:nail)?s?|sprites?|storyboards?|trickplay|previews?|chapters?|metadata|vtt_thumbs)(?:$|[\/._\-?&])/i;
   const MEDIA_SKIP_RE = /\.(m3u8|mpd|mp4|mkv|webm|mov|ts|m4s|m4a|mp3|aac|ogg|wav|flac|jpg|jpeg|png|webp|gif|svg|ico|woff2?|ttf|otf|css|js|wasm|pdf)(\?|#|$)/i;
+  const STATIC_ASSET_SKIP_RE = /\.(css|woff2?|ttf|otf|svg|ico|wasm|ts|m4s|cmfv|cmfa)(\?|#|$)/i;
+  const STREAM_EXT_RE = /\.(m3u8|mpd|mp4|mkv|webm|mov)(\?|#|$)/i;
+  const STREAM_CONTAINER_KEYS = /^(sources?|streams?|files?|playlist|playlists|hls|dash|media|videos?|qualities|variants|links|urls)$/i;
+  const STREAM_URL_KEYS = ["file", "url", "src", "hls", "stream", "m3u8", "mpd", "manifest", "playlist", "video", "link", "uri"];
   const SUB_EXT_RE = /\.(srt|vtt|ass|ssa|sub|sbv|dfxp|ttml)(\?|#|$)/i;
   const SUB_URL_HINT_RE = /(subtitles?|captions?|texttracks?|\/subs?\/|\/srt\/|\/vtt\/|\/ass\/|wyzie|opensubtitles|subdl|addic7ed|gestdown|yifysubtitles|yts-subs|chuaxin|subencoding)/i;
-  const RESPONSE_URL_HINT_RE = /(sub|caption|track|wyzie|opensub|subdl|source|embed|media|server|episode|movie|watch|stream|player|play|api|info|data|m3u8|video|film|series|tv|anime|catalog|manifest)/i;
+  const RESPONSE_URL_HINT_RE = /(sub|caption|track|wyzie|opensub|subdl|source|embed|media|server|episode|movie|watch|stream|player|play|api|info|data|m3u8|hls|mpd|dash|video|film|series|tv|anime|catalog|manifest|playlist|master|proxy|cdn|vault)/i;
   const SUB_CONTAINER_KEYS = /^(subtitles?|subs|captions?|tracks?|texttracks?|sub_list|subtitlelist|subtitle_list|caption_tracks|captiontracks|available_subtitles|availablesubtitles|versions|files|languages)$/i;
   const URL_FIELD_KEYS = ["url", "file", "src", "link", "href", "downloadUrl", "download_url", "subUrl", "sub_url", "subtitleUrl", "subtitle_url", "vtt", "srt", "uri", "path"];
   const LABEL_FIELD_KEYS = ["release", "release_name", "releaseName", "fileName", "filename", "subtitleFileName", "subFileName", "name", "title", "version", "label", "display", "description", "text"];
   const LANG_FIELD_KEYS = ["language", "lang", "langCode", "lang_code", "srclang", "srcLang", "iso639", "iso_639", "languageName", "language_name", "locale", "display", "label"];
   const MAX_INSPECT_BYTES = 3500000;
+  const MAX_BINARY_PEEK_BYTES = 524288;
 
   let pendingBatch = [];
+  let pendingStreams = [];
   let flushTimer = null;
   const sentKeys = new Set();
+  const sentStreamKeys = new Set();
 
   function scheduleFlush() {
-    if (flushTimer || pendingBatch.length === 0) return;
+    if (flushTimer || (pendingBatch.length === 0 && pendingStreams.length === 0)) return;
     flushTimer = setTimeout(() => {
       flushTimer = null;
-      if (pendingBatch.length === 0) return;
-      const batch = pendingBatch.splice(0, 250);
-      try {
-        window.postMessage({
-          [MSG_TAG]: true,
-          subs: batch,
-          frameUrl: location.href
-        }, "*");
-      } catch {}
-      if (pendingBatch.length > 0) scheduleFlush();
+      if (pendingStreams.length > 0) {
+        const sBatch = pendingStreams.splice(0, 30);
+        try {
+          window.postMessage({
+            [STREAM_MSG_TAG]: true,
+            streams: sBatch,
+            frameUrl: location.href
+          }, "*");
+        } catch {}
+      }
+      if (pendingBatch.length > 0) {
+        const batch = pendingBatch.splice(0, 250);
+        try {
+          window.postMessage({
+            [MSG_TAG]: true,
+            subs: batch,
+            frameUrl: location.href
+          }, "*");
+        } catch {}
+      }
+      if (pendingBatch.length > 0 || pendingStreams.length > 0) scheduleFlush();
     }, 80);
+  }
+
+  function queueStream(item) {
+    if (!item || !item.url || !/^https?:\/\//i.test(item.url)) return;
+    if (THUMB_SKIP_RE.test(item.url) || SUB_EXT_RE.test(item.url)) return;
+    if (/googlevideo\.com\/videoplayback/i.test(item.url)) return;
+    const key = `${item.url}|${item.kind || ""}`;
+    if (sentStreamKeys.has(key)) return;
+    sentStreamKeys.add(key);
+    if (sentStreamKeys.size > 400) sentStreamKeys.clear();
+    pendingStreams.push({
+      url: item.url,
+      kind: item.kind || "",
+      quality: item.quality || "",
+      referer: item.referer || location.href,
+      origin: item.origin || location.origin
+    });
+    scheduleFlush();
   }
 
   function resolveAbsUrl(raw, base) {
@@ -242,6 +279,7 @@
           if (!Array.isArray(item)) {
             const matched = extractSubtitleEntry(item, baseUrl, ctxLang, inSubContext);
             if (matched) continue;
+            // Language group object: { language: "English", versions: [...] } or { label: "English", subtitles: [...] }
             let nextLang = ctxLang;
             if (typeof item.language === "string" && isLikelyLanguageOnly(item.language)) nextLang = item.language;
             else if (typeof item.lang === "string" && isLikelyLanguageOnly(item.lang)) nextLang = item.lang;
@@ -298,11 +336,103 @@
     }
   }
 
+  function inspectHlsBody(url, text) {
+    scanHlsForSubs(text, url);
+    if (!url || !/^https?:\/\//i.test(url)) return;
+    const isMaster = /#EXT-X-STREAM-INF/i.test(text);
+    const isMedia = !isMaster && /#EXTINF:/i.test(text);
+    if (!isMaster && !isMedia) return;
+    if (isMedia) {
+      // Ignore subtitle-only HLS media playlists (.vtt / .srt segments)
+      const nonCommentLines = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#")).slice(0, 6);
+      if (nonCommentLines.length > 0 && nonCommentLines.every((l) => /\.(vtt|webvtt|srt)(\?|#|$)/i.test(l))) {
+        return;
+      }
+    }
+    let quality = "";
+    if (isMaster) {
+      let maxH = 0;
+      for (const m of text.matchAll(/RESOLUTION=\d+x(\d+)/gi)) {
+        const h = parseInt(m[1], 10);
+        if (Number.isFinite(h) && h > maxH) maxH = h;
+      }
+      if (maxH > 0) quality = `${maxH}p`;
+    }
+    queueStream({
+      url,
+      kind: isMaster ? "MASTER" : "HLS",
+      quality,
+      referer: location.href,
+      origin: location.origin
+    });
+  }
+
+  function scanJsonForStreams(root, baseUrl) {
+    if (!root || typeof root !== "object") return;
+    const visited = new WeakSet();
+    let nodes = 0;
+
+    function walk(val, depth, inStreamCtx) {
+      if (!val || typeof val !== "object" || depth > 7 || nodes > 1200) return;
+      if (visited.has(val)) return;
+      visited.add(val);
+      nodes++;
+
+      if (Array.isArray(val)) {
+        for (let i = 0; i < val.length && i < 80; i++) {
+          const item = val[i];
+          if (typeof item === "string" && inStreamCtx) {
+            const abs = resolveAbsUrl(item, baseUrl);
+            if (abs && STREAM_EXT_RE.test(abs)) {
+              queueStream({ url: abs, kind: /\.m3u8/i.test(abs) ? "HLS" : (/\.mpd/i.test(abs) ? "DASH" : "MP4") });
+            }
+          } else if (item && typeof item === "object") {
+            walk(item, depth + 1, inStreamCtx);
+          }
+        }
+        return;
+      }
+
+      const typeHint = typeof val.type === "string" ? val.type.toLowerCase() : (typeof val.format === "string" ? val.format.toLowerCase() : "");
+      const isExplicitStreamType = /^(hls|m3u8|dash|mpd|mp4|webm|video|application\/x-mpegurl|application\/vnd\.apple\.mpegurl|application\/dash\+xml)$/i.test(typeHint);
+      const qVal = typeof val.quality === "string" || typeof val.label === "string"
+        ? String(val.quality || val.label).match(/\b(2160|1440|1080|720|480|360)p?\b/i)
+        : null;
+      const quality = qVal ? `${qVal[1]}p` : "";
+
+      for (const k of STREAM_URL_KEYS) {
+        const raw = val[k];
+        if (typeof raw !== "string" || raw.length < 8) continue;
+        const abs = resolveAbsUrl(raw, baseUrl);
+        if (!abs || SUB_EXT_RE.test(abs) || THUMB_SKIP_RE.test(abs)) continue;
+        const keyImpliesHls = /^(hls|m3u8|manifest|playlist|stream)$/i.test(k);
+        const keyImpliesDash = /^(mpd|dash)$/i.test(k);
+        if (STREAM_EXT_RE.test(abs) || isExplicitStreamType || (inStreamCtx && (keyImpliesHls || keyImpliesDash))) {
+          let kind = "";
+          if (/master|index|manifest/i.test(abs) && (/\.m3u8/i.test(abs) || keyImpliesHls || /hls|m3u8|mpegurl/.test(typeHint))) kind = "MASTER";
+          else if (/\.m3u8/i.test(abs) || keyImpliesHls || /hls|m3u8|mpegurl/.test(typeHint)) kind = "HLS";
+          else if (/\.mpd/i.test(abs) || keyImpliesDash || /dash|mpd/.test(typeHint)) kind = "DASH";
+          else kind = "MP4";
+          queueStream({ url: abs, kind, quality });
+        }
+      }
+
+      for (const [k, v] of Object.entries(val)) {
+        if (v && typeof v === "object") {
+          walk(v, depth + 1, inStreamCtx || STREAM_CONTAINER_KEYS.test(k));
+        }
+      }
+    }
+
+    walk(root, 0, false);
+  }
+
   function inspectTextResponse(url, contentType, text) {
     if (!text || text.length < 4 || text.length > MAX_INSPECT_BYTES) return;
     const trimmed = text.trimStart();
     const ct = (contentType || "").toLowerCase();
 
+    // Direct subtitle body loaded via fetch/XHR (preserves real HTTP URL before player turns it into blob:)
     if (trimmed.startsWith("WEBVTT") || /^\[Script Info\]/i.test(trimmed) || /^\d+\r?\n\d{2}:\d{2}:\d{2}[,\.]\d{3}\s*-->\s*/.test(trimmed)) {
       if (url && /^https?:\/\//i.test(url) && !THUMB_SKIP_RE.test(url)) {
         const fmt = trimmed.startsWith("WEBVTT") ? "vtt" : (/^\[Script Info\]/i.test(trimmed) ? "ass" : "srt");
@@ -322,7 +452,14 @@
     }
 
     if (trimmed.startsWith("#EXTM3U")) {
-      scanHlsForSubs(trimmed, url);
+      inspectHlsBody(url, trimmed);
+      return;
+    }
+
+    if (trimmed.startsWith("<MPD") || (/^<\?xml/i.test(trimmed) && /<MPD[\s>]/i.test(trimmed.slice(0, 1024)))) {
+      if (url && /^https?:\/\//i.test(url)) {
+        queueStream({ url, kind: "DASH", quality: "", referer: location.href, origin: location.origin });
+      }
       return;
     }
 
@@ -332,20 +469,44 @@
       const parsed = JSON.parse(trimmed);
       const urlHint = SUB_URL_HINT_RE.test(url || "");
       scanJsonForSubs(parsed, url || location.href, urlHint);
+      scanJsonForStreams(parsed, url || location.href);
     } catch {}
   }
 
-  function shouldInspectRequest(url, contentType) {
-    if (!url) return false;
+  function inspectArrayBufferResponse(url, contentType, buf) {
+    if (!(buf instanceof ArrayBuffer) || buf.byteLength < 7 || buf.byteLength > MAX_BINARY_PEEK_BYTES) return;
+    const u8 = new Uint8Array(buf);
+    let off = 0;
+    // Skip UTF-8 BOM or leading ASCII whitespace
+    if (u8.length >= 3 && u8[0] === 0xEF && u8[1] === 0xBB && u8[2] === 0xBF) off = 3;
+    while (off < u8.length && off < 32 && (u8[off] === 0x20 || u8[off] === 0x09 || u8[off] === 0x0A || u8[off] === 0x0D)) off++;
+    if (off + 7 > u8.length) return;
+    const b0 = u8[off];
+    // Fast 1-byte check: '#' (#EXTM3U), '<' (<MPD / <?xml), 'W' (WEBVTT), '{' / '[' (JSON)
+    const isHls = b0 === 0x23 && u8[off + 1] === 0x45 && u8[off + 2] === 0x58 && u8[off + 3] === 0x54 && u8[off + 4] === 0x4D && u8[off + 5] === 0x33 && u8[off + 6] === 0x55;
+    const isXml = b0 === 0x3C && ((u8[off + 1] === 0x4D && u8[off + 2] === 0x50 && u8[off + 3] === 0x44) || u8[off + 1] === 0x3F);
+    const isVtt = b0 === 0x57 && u8[off + 1] === 0x45 && u8[off + 2] === 0x42 && u8[off + 3] === 0x56 && u8[off + 4] === 0x54 && u8[off + 5] === 0x54;
+    if (!isHls && !isXml && !isVtt) return;
+    try {
+      const text = new TextDecoder("utf-8", { fatal: false }).decode(u8);
+      inspectTextResponse(url, contentType, text);
+    } catch {}
+  }
+
+  function shouldInspectRequest(url, contentType, contentLength) {
+    if (!url || STATIC_ASSET_SKIP_RE.test(url)) return false;
     const ct = (contentType || "").toLowerCase();
-    if (/^(image|audio|video|font)\//i.test(ct) && !ct.includes("mpegurl")) return false;
-    if (ct.includes("text/vtt") || ct.includes("subrip") || ct.includes("x-ssa") || ct.includes("x-ass") || ct.includes("mpegurl")) return true;
-    if (SUB_EXT_RE.test(url) || SUB_URL_HINT_RE.test(url)) return true;
+    if (/^(audio|video|font)\//i.test(ct) && !ct.includes("mpegurl")) return false;
+    if (ct.includes("text/vtt") || ct.includes("subrip") || ct.includes("x-ssa") || ct.includes("x-ass") || ct.includes("mpegurl") || ct.includes("dash+xml")) return true;
+    if (SUB_EXT_RE.test(url) || SUB_URL_HINT_RE.test(url) || STREAM_EXT_RE.test(url)) return true;
     if (ct.includes("json")) return true;
-    if (RESPONSE_URL_HINT_RE.test(url) && (ct.includes("text/") || !ct)) return true;
+    // Allow small text/plain, octet-stream, or disguised-MIME responses to be peeked for #EXTM3U / <MPD
+    if ((ct.includes("text/plain") || ct.includes("octet-stream") || ct.includes("xml") || !ct) && (!contentLength || contentLength <= MAX_BINARY_PEEK_BYTES)) return true;
+    if (RESPONSE_URL_HINT_RE.test(url) && (ct.includes("text/") || !ct || (!contentLength || contentLength <= MAX_BINARY_PEEK_BYTES))) return true;
     return false;
   }
 
+  // 1) Hook window.fetch passively via Response.clone()
   try {
     const origFetch = window.fetch;
     if (typeof origFetch === "function") {
@@ -359,12 +520,19 @@
             if (!resp || !resp.ok || resp.type === "opaque") return;
             const finalUrl = resp.url || resolveAbsUrl(reqUrl, location.href);
             const ct = (resp.headers && resp.headers.get("content-type")) || "";
-            const cl = parseInt((resp.headers && resp.headers.get("content-length")) || "0", 10);
+            const cl = parseInt((resp.headers && resp.headers.get("content-length")) || "0", 10) || 0;
             if (cl > MAX_INSPECT_BYTES) return;
-            if (!shouldInspectRequest(finalUrl, ct)) return;
-            resp.clone().text().then((txt) => {
-              inspectTextResponse(finalUrl, ct, txt);
-            }).catch(() => {});
+            if (!shouldInspectRequest(finalUrl, ct, cl)) return;
+            const ctLow = ct.toLowerCase();
+            if (ctLow.includes("octet-stream") || ctLow.startsWith("image/")) {
+              resp.clone().arrayBuffer().then((buf) => {
+                inspectArrayBufferResponse(finalUrl, ct, buf);
+              }).catch(() => {});
+            } else {
+              resp.clone().text().then((txt) => {
+                inspectTextResponse(finalUrl, ct, txt);
+              }).catch(() => {});
+            }
           } catch {}
         }).catch(() => {});
         return promise;
@@ -372,6 +540,7 @@
     }
   } catch {}
 
+  // 2) Hook XMLHttpRequest passively
   try {
     const origOpen = XMLHttpRequest.prototype.open;
     const origSend = XMLHttpRequest.prototype.send;
@@ -386,9 +555,15 @@
             if (this.status < 200 || this.status >= 300) return;
             const finalUrl = this.responseURL || this.__wepUrl || "";
             const ct = this.getResponseHeader("content-type") || "";
-            if (!shouldInspectRequest(finalUrl, ct)) return;
+            const cl = parseInt(this.getResponseHeader("content-length") || "0", 10) || 0;
+            if (this.responseType === "arraybuffer") {
+              inspectArrayBufferResponse(finalUrl, ct, this.response);
+              return;
+            }
+            if (!shouldInspectRequest(finalUrl, ct, cl)) return;
             if (this.responseType === "json" && this.response && typeof this.response === "object") {
               scanJsonForSubs(this.response, finalUrl, SUB_URL_HINT_RE.test(finalUrl));
+              scanJsonForStreams(this.response, finalUrl);
             } else if (!this.responseType || this.responseType === "text") {
               inspectTextResponse(finalUrl, ct, this.responseText || "");
             }
@@ -399,6 +574,17 @@
     };
   } catch {}
 
+  // 3) Scan DOM <track>, <video>, <source> elements & observe dynamically added ones
+  function scanMediaElement(el) {
+    if (!el || (el.tagName !== "VIDEO" && el.tagName !== "SOURCE")) return;
+    const candidates = [el.getAttribute && el.getAttribute("src"), el.currentSrc, el.src];
+    for (const raw of candidates) {
+      const abs = resolveAbsUrl(raw, location.href);
+      if (!abs || SUB_EXT_RE.test(abs) || THUMB_SKIP_RE.test(abs)) continue;
+      const kind = /\.m3u8/i.test(abs) ? "HLS" : (/\.mpd/i.test(abs) ? "DASH" : "MP4");
+      queueStream({ url: abs, kind, quality: "", referer: location.href, origin: location.origin });
+    }
+  }
   function scanTrackElement(track) {
     if (!track || track.tagName !== "TRACK") return;
     const kind = (track.kind || "").toLowerCase();
@@ -421,6 +607,7 @@
   function scanAllTracks() {
     try {
       document.querySelectorAll("track").forEach(scanTrackElement);
+      document.querySelectorAll("video, source").forEach(scanMediaElement);
     } catch {}
   }
 
@@ -433,15 +620,19 @@
   try {
     const obs = new MutationObserver((mutations) => {
       for (const m of mutations) {
-        if (m.type === "attributes" && m.target && m.target.tagName === "TRACK") {
-          scanTrackElement(m.target);
+        if (m.type === "attributes" && m.target) {
+          if (m.target.tagName === "TRACK") scanTrackElement(m.target);
+          else if (m.target.tagName === "VIDEO" || m.target.tagName === "SOURCE") scanMediaElement(m.target);
         } else if (m.addedNodes && m.addedNodes.length > 0) {
           for (const node of m.addedNodes) {
             if (!node || node.nodeType !== 1) continue;
             if (node.tagName === "TRACK") scanTrackElement(node);
+            else if (node.tagName === "VIDEO" || node.tagName === "SOURCE") scanMediaElement(node);
             else if (node.querySelectorAll) {
               const tracks = node.querySelectorAll("track");
               if (tracks.length > 0) tracks.forEach(scanTrackElement);
+              const media = node.querySelectorAll("video, source");
+              if (media.length > 0) media.forEach(scanMediaElement);
             }
           }
         }

@@ -18,12 +18,12 @@ Grab pre-packaged ZIPs from the [**Releases page**](https://github.com/rahathasa
 
 | Asset | Purpose |
 | --- | --- |
-| `web-to-external-play-windows-extension-v1.3.0.zip` | Chrome / Edge / Brave / Opera MV3 extension |
+| `web-to-external-play-windows-extension-v1.3.3.zip` | Chrome / Edge / Brave / Opera MV3 extension |
 | `web-to-external-play-windows-handler-v1.3.0.zip` | Windows `mpvplay://` protocol handler + standalone GUI fallback |
 | `web-to-external-play-mpv-config-v1.3.0.zip` | Portable `mpv` cinema pack (ModernZ, thumbfast, SponsorBlock, quality switcher, Kalpurush Bangla font setup) |
-| `web-to-external-play-android-v1.3.2.crx` | Ready-to-install Android extension (`.crx`) for Android Chromium browsers (Chrome / Edge / Lemur / Mises / Kiwi) |
-| `web-to-external-play-android-bridge-v1.3.2.apk` | Tiny Android Companion Bridge APK for 1-tap auto-popup with Video + Subtitles + Anti-403 Headers |
-| `web-to-external-play-android-v1.3.2.zip` | Unpacked Android MV3 extension archive (alternative to `.crx`) |
+| `web-to-external-play-android-v1.3.3.crx` | Ready-to-install Android extension (`.crx`) for Android Chromium browsers (Chrome / Edge / Lemur / Mises / Kiwi) |
+| `web-to-external-play-android-bridge-v1.3.3.apk` | Tiny Android Companion Bridge APK for 1-tap auto-popup with Video + Subtitles + Anti-403 Headers |
+| `web-to-external-play-android-v1.3.3.zip` | Unpacked Android MV3 extension archive (alternative to `.crx`) |
 
 ---
 
@@ -45,7 +45,7 @@ Grab pre-packaged ZIPs from the [**Releases page**](https://github.com/rahathasa
 - **Auto-pause & Watch History:** Automatically pauses browser `<video>`/`<audio>` on launch and keeps your last 10 videos under **`Recent`**.
 
 ### Android
-- **1-tap `.crx` install** (`web-to-external-play-android-v1.3.2.crx`) for **Android Chromium browsers with extension support** (Lemur, Mises, Kiwi, Edge Canary, Ultimatum) — opens as a full-screen extension tab so Android's native `intent://` handler fires immediately without `ERR_UNKNOWN_URL_SCHEME`.
+- **1-tap `.crx` install** (`web-to-external-play-android-v1.3.3.crx`) for **Android Chromium browsers with extension support** (Lemur, Mises, Kiwi, Edge Canary, Ultimatum) — opens as a full-screen extension tab so Android's native `intent://` handler fires immediately without `ERR_UNKNOWN_URL_SCHEME`.
 - **True 1-tap auto-popup with Video + Subtitles + Anti-403 Headers** via the tiny open-source **Companion Bridge APK** (`android/bridge-app/`): automatically downloads/extracts site or external subtitles (`.srt`/`.vtt`/`.ass`, `.zip`/`.gz`, `Referer`-protected) and fires native `Intent.ACTION_VIEW` with `subs`, `subs.enable`, `subs.name`, and exact `headers` (`User-Agent`, `Referer`, `Origin`) directly into **`mpvKt`**, **`mpvEx`**, **`mpv-android`**, **`MX Player`**, or **`Any`**.
 - **Zero-APK Direct Intent fallback** selectable in **Settings → Launch Method** (synchronous native `intent://` link for video URL + title).
 - Full two-section **`Site` | `External`** subtitle browser with language filtering, 1-tap subtitle lock + launch, and per-row clean-filename subtitle downloads.

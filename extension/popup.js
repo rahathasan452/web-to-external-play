@@ -1346,7 +1346,7 @@ function renderStreams() {
   }
 
   visible
-    .filter((s) => !s.isAudio && !s.isJunk && /\.m3u8/i.test(s.url))
+    .filter((s) => !s.isAudio && !s.isJunk && (/\.m3u8/i.test(s.url) || s.kind === "MASTER" || s.kind === "HLS"))
     .slice(0, 8)
     .forEach((s) => probeMasterPlaylist(s));
 }
