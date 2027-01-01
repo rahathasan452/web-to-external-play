@@ -335,15 +335,23 @@
               <option value="480">480p SD</option>
             </select>
           </div>
+          <div class="list-row list-row--stacked">
+            <span class="row-label">PotPlayer Launch</span>
+            <div class="segmented segmented--full" role="group" aria-label="PotPlayer Launch Method">
+              <button id="potDirectBtn" type="button" aria-pressed="true">Direct (No Setup)</button>
+              <button id="potHandlerBtn" type="button" aria-pressed="false">Handler (Full)</button>
+            </div>
+          </div>
           <div class="list-row">
             <span class="row-label" id="autoPauseLabel">Auto-Pause Browser Video</span>
             <button id="autoPauseSwitch" type="button" class="switch" role="switch" aria-checked="true" aria-labelledby="autoPauseLabel"></button>
           </div>
           <div class="list-row">
-            <span class="row-label" id="reuseMpvLabel">Reuse Open mpv Window</span>
+            <span class="row-label" id="reuseMpvLabel">Reuse Open Player Window</span>
             <button id="reuseMpvSwitch" type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="reuseMpvLabel"></button>
           </div>
         </div>
+        <p class="list-footer">PotPlayer Direct works immediately with zero setup (URL, Referer, Origin &amp; direct subtitles). Switch to Handler after running handler\Install_Handler.bat for mpv, auto .zip/.gz subtitles, and yt-dlp.</p>
       </section>
 
       <section class="group">

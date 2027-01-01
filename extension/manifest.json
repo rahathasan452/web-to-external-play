@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Web to External Play",
-  "version": "1.3.0",
-  "description": "1-click capture of video/.m3u8 streams with real Referer/Origin headers, yt-dlp support, full website & external subtitle engine, and live subtitle injection in mpv or PotPlayer.",
+  "version": "1.4.0",
+  "description": "1-click capture of video/.m3u8 streams with real Referer/Origin headers, zero-setup PotPlayer launch, yt-dlp support, full website & external subtitle engine, and live subtitle injection in mpv or PotPlayer.",
   "permissions": [
     "webRequest",
     "tabs",

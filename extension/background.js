@@ -776,9 +776,49 @@ function cleanQuickTitle(raw) {
   return t;
 }
 
-async function triggerLaunchInTab(tabId, payload, autoPause) {
-  const b64 = encodeBase64Url(payload);
-  const uri = `mpvplay://open?d=${b64}`;
+function sanitizePotToken(val, stripFragment = false) {
+  if (!val || typeof val !== "string") return "";
+  let s = val.trim().replace(/[\r\n"']/g, "");
+  if (stripFragment) s = s.replace(/#.*$/, "");
+  else s = s.replace(/#/g, "%23");
+  return s.replace(/ /g, "%20");
+}
+
+function isDirectPotSubtitleUrl(url) {
+  if (!url || typeof url !== "string") return false;
+  const u = url.trim();
+  if (!/^https?:\/\//i.test(u)) return false;
+  if (/\.(zip|gz|rar|7z|m3u8)(\?|#|$)/i.test(u)) return false;
+  if (/(yifysubtitles\.ch\/subtitle\/|yts-subs\.com\/subtitles\/|dl\.subdl\.com\/|api\.gestdown\.info\/subtitles\/download\/)/i.test(u)) return false;
+  return true;
+}
+
+function buildPotPlayerDirectUri({ url, mode, action, referer, origin, subUrl }) {
+  const cleanUrl = sanitizePotToken(url, false);
+  if (!cleanUrl) return "";
+  const parts = [cleanUrl];
+  if (mode !== "page") {
+    parts.push("/user_agent=Mozilla/5.0");
+    const cleanRef = sanitizePotToken(referer, true);
+    if (cleanRef) parts.push(`/referer=${cleanRef}`);
+    const cleanOrigin = sanitizePotToken(origin, true);
+    if (cleanOrigin) parts.push(`/headers=Origin:${cleanOrigin}`);
+  }
+  if (isDirectPotSubtitleUrl(subUrl)) {
+    const cleanSub = sanitizePotToken(subUrl, false);
+    if (cleanSub) parts.push(`/sub=${cleanSub}`);
+  }
+  if (action === "replace") {
+    parts.push("/current");
+  } else if (action === "queue") {
+    parts.push("/add");
+  }
+  // Use `potplayer:` (no `//`) so Chromium's WHATWG URL parser never strips `:` from `https://`
+  return `potplayer:${parts.join("%20")}`;
+}
+
+async function triggerLaunchInTab(tabId, uri, autoPause) {
+  if (!uri) return;
   try {
     await chrome.scripting.executeScript({
       target: { tabId, allFrames: false },
@@ -840,6 +880,7 @@ async function quickLaunchForTab(tab, override) {
   if (!tab || !tab.id) return;
   const prefs = await chrome.storage.local.get({
     player: "mpv",
+    potplayerMode: "direct",
     subLang: "dual",
     autoSub: true,
     autoPause: true,
@@ -899,7 +940,19 @@ async function quickLaunchForTab(tab, override) {
   if (prefs.wyzieKey) payload.wyzieKey = prefs.wyzieKey;
 
   await recordWatchHistory({ url: targetUrl, mode, referer, origin, title });
-  await triggerLaunchInTab(tab.id, payload, prefs.autoPause);
+  const player = prefs.player || "mpv";
+  const potMode = prefs.potplayerMode || "direct";
+  const uri = (player === "potplayer" && potMode === "direct")
+    ? buildPotPlayerDirectUri({
+        url: targetUrl,
+        mode,
+        action: payload.action,
+        referer,
+        origin,
+        subUrl: bestSub ? bestSub.url : ""
+      })
+    : `mpvplay://open?d=${encodeBase64Url(payload)}`;
+  await triggerLaunchInTab(tab.id, uri, prefs.autoPause);
 }
 
 chrome.runtime.onInstalled.addListener(() => {

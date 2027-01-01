@@ -4,15 +4,63 @@ Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
 function Find-PotPlayer {
+    foreach ($regKey in @(
+        "HKCU:\SOFTWARE\DAUM\PotPlayer64",
+        "HKLM:\SOFTWARE\DAUM\PotPlayer64",
+        "HKCU:\SOFTWARE\DAUM\PotPlayer",
+        "HKLM:\SOFTWARE\DAUM\PotPlayer"
+    )) {
+        try {
+            $props = Get-ItemProperty -Path $regKey -ErrorAction SilentlyContinue
+            if ($props) {
+                if ($props.ProgramPath -and (Test-Path $props.ProgramPath)) { return $props.ProgramPath }
+                if ($props.ProgramFolder) {
+                    foreach ($exe in @("PotPlayerMini64.exe", "PotPlayer64.exe", "PotPlayerMini.exe", "PotPlayer.exe")) {
+                        $cand = Join-Path $props.ProgramFolder $exe
+                        if (Test-Path $cand) { return $cand }
+                    }
+                }
+            }
+        } catch {}
+    }
+    foreach ($appKey in @(
+        "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\PotPlayerMini64.exe",
+        "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\PotPlayer64.exe",
+        "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\PotPlayerMini.exe",
+        "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\PotPlayerMini64.exe"
+    )) {
+        try {
+            $val = (Get-ItemProperty -Path $appKey -ErrorAction SilentlyContinue).'(default)'
+            if ($val) {
+                $clean = $val.Trim().Trim('"')
+                if ($clean -and (Test-Path $clean)) { return $clean }
+            }
+        } catch {}
+    }
+    foreach ($protoKey in @(
+        "HKCU:\Software\Classes\potplayer\shell\open\command",
+        "HKLM:\Software\Classes\potplayer\shell\open\command"
+    )) {
+        try {
+            $cmdVal = (Get-ItemProperty -Path $protoKey -ErrorAction SilentlyContinue).'(default)'
+            if ($cmdVal -and $cmdVal -match '^\s*"?([^"]+?\.exe)"?') {
+                $cand = $matches[1].Trim()
+                if (Test-Path $cand) { return $cand }
+            }
+        } catch {}
+    }
     foreach ($p in @(
         "C:\Program Files\DAUM\PotPlayer\PotPlayerMini64.exe",
+        "C:\Program Files\DAUM\PotPlayer\PotPlayer64.exe",
         "C:\Program Files\DAUM\PotPlayer\PotPlayerMini.exe",
         "C:\Program Files (x86)\DAUM\PotPlayer\PotPlayerMini.exe",
-        "D:\Installed Software\PotPlayer\PotPlayerMini64.exe"
+        "C:\Program Files (x86)\DAUM\PotPlayer\PotPlayer.exe",
+        "D:\Installed Software\PotPlayer\PotPlayerMini64.exe",
+        "D:\Program Files\DAUM\PotPlayer\PotPlayerMini64.exe"
     )) {
         if (Test-Path $p) { return $p }
     }
-    $cmd = Get-Command "PotPlayerMini64.exe", "PotPlayerMini.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+    $cmd = Get-Command "PotPlayerMini64.exe", "PotPlayer64.exe", "PotPlayerMini.exe", "PotPlayer.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($cmd) { return $cmd.Source }
     return $null
 }
@@ -34,19 +82,6 @@ function Find-Mpv {
     }
     $wingetPkg = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Filter "mpv.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($wingetPkg) { return $wingetPkg.FullName }
-    return $null
-}
-
-function Find-Streamlink {
-    $cmd = Get-Command "streamlink" -ErrorAction SilentlyContinue
-    if ($cmd) { return $cmd.Source }
-    foreach ($p in @(
-        "C:\Program Files\Streamlink\bin\streamlink.exe",
-        "C:\Program Files (x86)\Streamlink\bin\streamlink.exe",
-        "$env:LOCALAPPDATA\Programs\Streamlink\bin\streamlink.exe"
-    )) {
-        if (Test-Path $p) { return $p }
-    }
     return $null
 }
 
@@ -558,62 +593,42 @@ $btnPlay.Add_Click({
         return
     }
 
-    # --- 2) PotPlayer via Streamlink ---
+    # --- 2) PotPlayer direct (no Streamlink required!) ---
     if (-not $PotPlayerPath -or -not (Test-Path $PotPlayerPath)) {
-        [System.Windows.Forms.MessageBox]::Show("PotPlayer was not found on this PC.", "Player Not Found", "OK", "Error") | Out-Null
+        [System.Windows.Forms.MessageBox]::Show("PotPlayer was not found on this PC.`nInstall PotPlayer from https://potplayer.daum.net/", "Player Not Found", "OK", "Error") | Out-Null
         return
     }
 
-    $streamlink = Find-Streamlink
-    if (-not $streamlink) {
-        [System.Windows.Forms.MessageBox]::Show("Streamlink is not installed or not found.`nRun: winget install Streamlink.Streamlink", "Streamlink Missing", "OK", "Error") | Out-Null
-        return
-    }
-
-    $argList = New-Object System.Collections.Generic.List[string]
-    $argList.Add("--player")
-    $argList.Add("`"$PotPlayerPath`"")
-    $argList.Add("--ringbuffer-size")
-    $argList.Add("32M")
-    $argList.Add("--stream-segment-timeout")
-    $argList.Add("15")
+    $esc = { param([string]$v) if ($null -eq $v) { "" } else { $v -replace '"', '\"' } }
+    $potArgs = New-Object System.Collections.Generic.List[string]
+    $potArgs.Add("`"$(& $esc $videoUrl)`"")
 
     if ($chkUA.Checked) {
-        $argList.Add("--http-header")
-        $argList.Add("`"User-Agent=$DefaultUA`"")
+        $potArgs.Add("/user_agent=`"$(& $esc $DefaultUA)`"")
     }
 
     if (-not [string]::IsNullOrWhiteSpace($referer)) {
-        $argList.Add("--http-header")
-        $argList.Add("`"Referer=$referer`"")
-
+        $potArgs.Add("/referer=`"$(& $esc $referer)`"")
         $origin = Get-OriginFromUrl $referer
         if ($origin) {
-            $argList.Add("--http-header")
-            $argList.Add("`"Origin=$origin`"")
+            $potArgs.Add("/headers=`"Origin: $(& $esc $origin)`"")
         }
     }
 
-    $argList.Add("`"$videoUrl`"")
-    $argList.Add("best")
+    if (-not [string]::IsNullOrWhiteSpace($subUrl)) {
+        $potArgs.Add("/sub=`"$(& $esc $subUrl)`"")
+    }
 
-    $lblStatus.Text = "Launching PotPlayer via Streamlink..."
+    $lblStatus.Text = "Launching PotPlayer..."
     $lblStatus.ForeColor = [System.Drawing.Color]::FromArgb(0, 100, 180)
     $form.Refresh()
 
     try {
-        $psi = New-Object System.Diagnostics.ProcessStartInfo
-        $psi.FileName = "cmd.exe"
-        $cmdLine = "`"$streamlink`" " + ($argList -join " ")
-        $psi.Arguments = "/c `"$cmdLine || pause`""
-        $psi.UseShellExecute = $true
-        $psi.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Minimized
-        [System.Diagnostics.Process]::Start($psi) | Out-Null
-
-        $lblStatus.Text = "Launched PotPlayer! (Use mpv for smooth seeking & subtitles.)"
+        Start-Process -FilePath $PotPlayerPath -ArgumentList ($potArgs -join " ") | Out-Null
+        $lblStatus.Text = "Launched PotPlayer directly with headers" + $(if ($subUrl) { " & subtitles!" } else { "!" })
         $lblStatus.ForeColor = [System.Drawing.Color]::FromArgb(16, 124, 16)
     } catch {
-        $lblStatus.Text = "Failed to launch: $($_.Exception.Message)"
+        $lblStatus.Text = "Failed to launch PotPlayer: $($_.Exception.Message)"
         $lblStatus.ForeColor = [System.Drawing.Color]::Red
         [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, "Launch Error", "OK", "Error") | Out-Null
     }
