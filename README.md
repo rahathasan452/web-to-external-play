@@ -6,7 +6,7 @@
 
 **1-click browser-to-`mpv` / `PotPlayer` launcher** with automatic **stream sniffing**, real **`Referer` / `Origin` headers**, **instant playback via Named Pipe IPC**, **multi-source English & Bangla subtitles**, and **`yt-dlp` support** for YouTube and 1,000+ sites—for **Windows** and **Android**.
 
-[![Release](https://img.shields.io/github/v/release/rahathasan452/web-to-external-play?style=flat-square)](https://github.com/rahathasan452/web-to-external-play/releases/latest)
+[![Release](https://img.shields.io/github/v/release/likhonmain/web-to-external-play?style=flat-square)](https://github.com/likhonmain/web-to-external-play/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](./LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Android-lightgrey?style=flat-square)](#)
 
@@ -14,16 +14,15 @@
 
 ## Downloads (Latest Release)
 
-Grab pre-packaged ZIPs from the [**Releases page**](https://github.com/rahathasan452/web-to-external-play/releases/latest):
+Grab pre-packaged ZIPs from the [**Releases page**](https://github.com/likhonmain/web-to-external-play/releases/latest):
 
 | Asset | Purpose |
 | --- | --- |
-| `web-to-external-play-windows-extension-v1.3.0.zip` | Chrome / Edge / Brave / Opera MV3 extension |
-| `web-to-external-play-windows-handler-v1.3.0.zip` | Windows `mpvplay://` protocol handler + standalone GUI fallback |
-| `web-to-external-play-mpv-config-v1.3.0.zip` | Portable `mpv` cinema pack (ModernZ, thumbfast, SponsorBlock, quality switcher, Kalpurush Bangla font setup) |
-| `web-to-external-play-android-v1.3.2.crx` | Ready-to-install Android extension (`.crx`) for Android Chromium browsers (Chrome / Edge / Lemur / Mises / Kiwi) |
-| `web-to-external-play-android-bridge-v1.3.2.apk` | Tiny Android Companion Bridge APK for 1-tap auto-popup with Video + Subtitles + Anti-403 Headers |
-| `web-to-external-play-android-v1.3.2.zip` | Unpacked Android MV3 extension archive (alternative to `.crx`) |
+| `web-to-external-play-windows-v1.4.1.zip` | **Recommended All-in-One Windows Pack** — Chrome/Edge/Brave extension + 1-click `handler\Install_Handler.bat` + standalone GUI + portable `mpv` pack |
+| `web-to-external-play-windows-extension-v1.4.1.zip` | Standalone Chrome / Edge / Brave / Opera MV3 extension |
+| `web-to-external-play-windows-handler-v1.4.1.zip` | Windows `mpvplay://` protocol handler (`Install_Handler.bat`) + standalone GUI (`PlayInPlayer.bat`) |
+| `web-to-external-play-mpv-config-v1.4.1.zip` | Portable `mpv` cinema pack (ModernZ, thumbfast, SponsorBlock, quality switcher, Kalpurush Bangla font setup) |
+| `web-to-external-play-android-v1.3.2.zip` | Unpacked Android MV3 extension archive (for Android Chromium browsers with extension support) |
 
 ---
 
@@ -40,7 +39,7 @@ Grab pre-packaged ZIPs from the [**Releases page**](https://github.com/rahathasa
 - **Anti-403 playback:** Preserves the exact `Referer`, `Origin`, and Chrome `User-Agent` headers on every request.
 - **Reuse & Queue next episode:** Play inside your running `mpv` window or click **`+ Queue`** / **`+`** to append the next episode.
 - **1,000+ platforms via `yt-dlp`:** Built-in **`Play Page URL`** button auto-promotes on YouTube, Twitch, Vimeo, Reddit, X, Facebook, TikTok, Instagram, etc.
-- **Direct `PotPlayer` support:** Launches `PotPlayerMini64.exe` directly with `/user_agent`, `/referer`, `/headers="Origin: ..."`, and clean `/sub`.
+- **First-class `PotPlayer` support + automatic player fallback:** Auto-detects PotPlayer from the Windows Registry, launches **immediately** with full Chrome `User-Agent`, `Referer`, `Origin`, `/title`, and background subtitle injection via `/current`. If only PotPlayer (or only `mpv`) is installed, the handler automatically falls back to whichever player is available—never failing silently. Also includes an optional zero-setup **Direct (Basic)** `potplayer:` mode under **Settings → PotPlayer Launch**.
 - **Global hotkey & right-click:** Press **`Alt+P`** on any tab or right-click any video link → **`Web to External Play`**.
 - **Auto-pause & Watch History:** Automatically pauses browser `<video>`/`<audio>` on launch and keeps your last 10 videos under **`Recent`**.
 
@@ -61,26 +60,19 @@ Includes ready-to-use `mpv` user configs (never modifies `mpv.exe`):
 
 ---
 
-## Windows Setup (3 Steps)
+## Windows Setup (2 Steps)
 
-### 1. Install `mpv` (and optional `yt-dlp`)
+1. Download **`web-to-external-play-windows-v1.4.1.zip`** from [Releases](https://github.com/likhonmain/web-to-external-play/releases/latest) and extract it to a permanent folder.
+2. **Double-click `handler\Install_Handler.bat`** *(no admin required)* — registers `mpvplay://` and checks whether `PotPlayer`, `mpv`, and `yt-dlp` are installed.
+3. Open `chrome://extensions` (or `edge://extensions` / `brave://extensions`), enable **Developer mode**, click **Load unpacked**, and select the extracted **`extension`** folder.
+4. Pin **Web to External Play**, click **Play**, and allow **"Windows Based Script Host"** (check *Always allow*).
+   - If you only have **PotPlayer** installed (no `mpv`), it works automatically—even if the Player toggle is left on `mpv`!
+
+*(Optional)* Install `mpv` and/or `yt-dlp` (for YouTube/Twitch/etc.):
 ```powershell
 winget install --id shinchiro.mpv -e
 winget install --id yt-dlp.yt-dlp -e
 ```
-
-### 2. Register the `mpvplay://` Protocol Handler
-Extract `web-to-external-play-windows-handler-v1.3.0.zip` (or clone this repo), then run in PowerShell *(no admin required)*:
-```powershell
-powershell -ExecutionPolicy Bypass -File ".\handler\register_protocol.ps1"
-```
-
-### 3. Load the Browser Extension
-1. Extract `web-to-external-play-windows-extension-v1.3.0.zip` into a permanent folder (so `manifest.json` sits directly inside it).
-2. Open `chrome://extensions` (or `edge://extensions` / `brave://extensions`).
-3. Enable **Developer mode** → click **Load unpacked** → select the extracted folder.
-4. Pin **Web to External Play** to your toolbar.
-
 *(Optional)* Restore the cinema `mpv` pack by running `.\mpv-portable-backup\restore_mpv_config.ps1`. Install the **Kalpurush** font on Windows for crisp Bangla conjunct rendering.
 
 ---
@@ -119,9 +111,10 @@ web-to-external-play/
 
 ## Troubleshooting
 
+- **Nothing happens when clicking Play:** Make sure you double-clicked `handler\Install_Handler.bat` once from a permanent folder to register `mpvplay://`, and allowed **"Windows Based Script Host"** in Chrome. If you only have PotPlayer and don't want to run the handler, you can switch **Settings → PotPlayer Launch** to **Direct (Basic)** (note: sites requiring full Chrome `User-Agent` + `Referer` + `Origin` together need **Handler (Full)**).
 - **Amber `ENCRYPTED` badge on a `.m3u8` stream:** Some streaming hosts return HTTP `200` with obfuscated Base64 ciphertext instead of a plain `#EXTM3U` playlist. External players cannot play encrypted playlists—switch to another server/mirror on the page or watch that server in the browser.
-- **Launch diagnostics on Windows:** Check `%TEMP%\PlayInPlayer_subs\last_launch.log` for decoded URLs, headers, matched IMDb IDs, and subtitle download results. (Optional SubDL API keys are **never** logged.)
-- **PotPlayer path not found:** The handler checks common install paths (`C:\Program Files\DAUM\PotPlayer\`, `C:\Program Files (x86)\DAUM\PotPlayer\`, and `D:\Installed Software\PotPlayer\`). Update `Find-PotPlayer` in `handler/mpvplay_handler.ps1` if yours is elsewhere.
+- **Launch diagnostics on Windows (Handler mode):** Check `%TEMP%\PlayInPlayer_subs\last_launch.log` for decoded URLs, headers, matched IMDb IDs, and subtitle download results. (Optional SubDL/Wyzie API keys are **never** logged.)
+- **PotPlayer path detection:** The handler automatically reads PotPlayer's install path from the Windows Registry (`HKCU`/`HKLM` `SOFTWARE\DAUM\PotPlayer64`, `App Paths`, and `Classes\potplayer`), plus standard `Program Files` paths and `PATH`.
 
 ---
 

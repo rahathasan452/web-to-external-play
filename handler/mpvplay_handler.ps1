@@ -13,15 +13,70 @@ $LogFile       = Join-Path $SubDir "last_launch.log"
 $LastPipeFile  = Join-Path $SubDir "last_mpv_pipe.txt"
 
 function Find-PotPlayer {
+    # 1) Check Windows Registry (works for any custom install directory)
+    foreach ($regKey in @(
+        "HKCU:\SOFTWARE\DAUM\PotPlayer64",
+        "HKLM:\SOFTWARE\DAUM\PotPlayer64",
+        "HKCU:\SOFTWARE\DAUM\PotPlayer",
+        "HKLM:\SOFTWARE\DAUM\PotPlayer"
+    )) {
+        try {
+            $props = Get-ItemProperty -Path $regKey -ErrorAction SilentlyContinue
+            if ($props) {
+                if ($props.ProgramPath -and (Test-Path $props.ProgramPath)) { return $props.ProgramPath }
+                if ($props.ProgramFolder) {
+                    foreach ($exe in @("PotPlayerMini64.exe", "PotPlayer64.exe", "PotPlayerMini.exe", "PotPlayer.exe")) {
+                        $cand = Join-Path $props.ProgramFolder $exe
+                        if (Test-Path $cand) { return $cand }
+                    }
+                }
+            }
+        } catch {}
+    }
+
+    foreach ($appKey in @(
+        "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\PotPlayerMini64.exe",
+        "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\PotPlayer64.exe",
+        "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\PotPlayerMini.exe",
+        "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\PotPlayerMini64.exe"
+    )) {
+        try {
+            $val = (Get-ItemProperty -Path $appKey -ErrorAction SilentlyContinue).'(default)'
+            if ($val) {
+                $clean = $val.Trim().Trim('"')
+                if ($clean -and (Test-Path $clean)) { return $clean }
+            }
+        } catch {}
+    }
+
+    foreach ($protoKey in @(
+        "HKCU:\Software\Classes\potplayer\shell\open\command",
+        "HKLM:\Software\Classes\potplayer\shell\open\command"
+    )) {
+        try {
+            $cmdVal = (Get-ItemProperty -Path $protoKey -ErrorAction SilentlyContinue).'(default)'
+            if ($cmdVal -and $cmdVal -match '^\s*"?([^"]+?\.exe)"?') {
+                $cand = $matches[1].Trim()
+                if (Test-Path $cand) { return $cand }
+            }
+        } catch {}
+    }
+
+    # 2) Fallback common installation paths
     foreach ($p in @(
         "C:\Program Files\DAUM\PotPlayer\PotPlayerMini64.exe",
+        "C:\Program Files\DAUM\PotPlayer\PotPlayer64.exe",
         "C:\Program Files\DAUM\PotPlayer\PotPlayerMini.exe",
         "C:\Program Files (x86)\DAUM\PotPlayer\PotPlayerMini.exe",
-        "D:\Installed Software\PotPlayer\PotPlayerMini64.exe"
+        "C:\Program Files (x86)\DAUM\PotPlayer\PotPlayer.exe",
+        "D:\Installed Software\PotPlayer\PotPlayerMini64.exe",
+        "D:\Program Files\DAUM\PotPlayer\PotPlayerMini64.exe"
     )) {
         if (Test-Path $p) { return $p }
     }
-    $cmd = Get-Command "PotPlayerMini64.exe", "PotPlayerMini.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+
+    # 3) PATH lookup
+    $cmd = Get-Command "PotPlayerMini64.exe", "PotPlayer64.exe", "PotPlayerMini.exe", "PotPlayer.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($cmd) { return $cmd.Source }
     return $null
 }
@@ -991,6 +1046,15 @@ function Map-Slang([string]$lang) {
     return "bn,ben,bangla,bengali,en,eng,english"
 }
 
+function Show-HandlerError([string]$title, [string]$message) {
+    Write-Log "POPUP ERROR [$title]: $message"
+    if ($DryRun) { return }
+    try {
+        Add-Type -AssemblyName System.Windows.Forms -ErrorAction SilentlyContinue
+        [System.Windows.Forms.MessageBox]::Show($message, $title, "OK", "Error") | Out-Null
+    } catch {}
+}
+
 function Escape-ArgValue([string]$val) {
     if ($null -eq $val) { return "" }
     return ($val -replace '"', '\"')
@@ -1071,6 +1135,86 @@ function Find-RunningPotPlayerExe {
         if ($PotPlayerPath -and (Test-Path $PotPlayerPath)) { return $PotPlayerPath }
     } catch {}
     return $null
+}
+
+function Test-SafePotPlayerSubPath([string]$subPath, [switch]$AllowPlanned) {
+    if ([string]::IsNullOrWhiteSpace($subPath)) { return $false }
+    if ($subPath -match '(?i)^https?://') {
+        return ($subPath -match '(?i)\.(srt|vtt|ass|ssa)(\?|#|$)')
+    }
+    if ($AllowPlanned -and $subPath -match '(?i)\.(srt|vtt|ass|ssa)$') { return $true }
+    return [System.IO.File]::Exists($subPath)
+}
+
+function Inject-PotPlayerSubtitle([string]$potExe, [string]$subPath, [int]$waitSec = 0) {
+    if ([string]::IsNullOrWhiteSpace($potExe) -or -not (Test-Path $potExe)) { return $false }
+    if (-not (Test-SafePotPlayerSubPath $subPath)) {
+        Write-Log "PotPlayer subtitle skipped (not a local file or direct .srt/.vtt/.ass URL): $subPath"
+        return $false
+    }
+
+    if ($waitSec -gt 0) {
+        $deadline = (Get-Date).AddSeconds($waitSec)
+        $windowReady = $false
+        while ((Get-Date) -lt $deadline) {
+            try {
+                $p = Get-Process -Name "PotPlayerMini64", "PotPlayerMini", "PotPlayer64", "PotPlayer" -ErrorAction SilentlyContinue |
+                    Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } |
+                    Select-Object -First 1
+                if ($p) {
+                    $windowReady = $true
+                    break
+                }
+            } catch {}
+            Start-Sleep -Milliseconds 250
+        }
+        if (-not $windowReady) {
+            Write-Log "WARNING: PotPlayer window did not appear in time; skipping post-launch subtitle injection."
+            return $false
+        }
+        # Give PotPlayer a moment to initialize the stream before attaching external subtitle
+        Start-Sleep -Milliseconds 1200
+    }
+
+    $potInjectArgs = "`"$(Escape-ArgValue $subPath)`" /current"
+    Write-Log "Live-injecting subtitle into running PotPlayer: `"$potExe`" $potInjectArgs"
+    try {
+        Start-Process -FilePath $potExe -ArgumentList $potInjectArgs | Out-Null
+        Write-Log "PotPlayer live subtitle injection dispatched OK."
+        return $true
+    } catch {
+        Write-Log "ERROR injecting subtitle into PotPlayer: $($_.Exception.Message)"
+        return $false
+    }
+}
+
+function Build-PotPlayerArgs([string]$targetUrl, [string]$mode, [string]$referer, [string]$origin, [string]$displayTitle, [string]$action, [string]$subPath = "", [switch]$AllowPlannedSub) {
+    $potArgs = New-Object System.Collections.Generic.List[string]
+    $potArgs.Add("`"$(Escape-ArgValue $targetUrl)`"")
+    $potArgs.Add("/user_agent=`"$(Escape-ArgValue $DefaultUA)`"")
+
+    if ($referer -and $mode -ne "page") {
+        $potArgs.Add("/referer=`"$(Escape-ArgValue $referer)`"")
+    }
+    if ($origin -and $mode -ne "page") {
+        $potArgs.Add("/headers=`"Origin: $(Escape-ArgValue $origin)`"")
+    }
+    if ($displayTitle) {
+        $safeTitle = $displayTitle.TrimEnd('\')
+        if ($safeTitle) {
+            $potArgs.Add("/title=`"$(Escape-ArgValue $safeTitle)`"")
+        }
+    }
+    if ($subPath -and (Test-SafePotPlayerSubPath $subPath -AllowPlanned:$AllowPlannedSub)) {
+        $potArgs.Add("/sub=`"$(Escape-ArgValue $subPath)`"")
+    }
+    if ($action -eq "replace") {
+        $potArgs.Add("/current")
+    } elseif ($action -eq "queue") {
+        $potArgs.Add("/add")
+    }
+
+    return ($potArgs -join " ")
 }
 
 function Build-SubAddCommand([object]$track, [string]$modeFlag) {
@@ -1469,16 +1613,84 @@ if ($action -eq "inject-sub") {
 
     if ($targetKind -eq "potplayer") {
         $potSubFile = $toInject[0].Path
-        $potInjectArgs = "`"$(Escape-ArgValue $potSubFile)`" /current"
-        Write-Log "Live-injecting subtitle into running PotPlayer: `"$targetPotExe`" $potInjectArgs"
-        try {
-            Start-Process -FilePath $targetPotExe -ArgumentList $potInjectArgs | Out-Null
-            Write-Log "PotPlayer live subtitle injection dispatched OK."
-        } catch {
-            Write-Log "ERROR injecting subtitle into PotPlayer: $($_.Exception.Message)"
+        $ok = Inject-PotPlayerSubtitle -potExe $targetPotExe -subPath $potSubFile -waitSec 0
+        if (-not $ok) { exit 1 }
+        exit 0
+    }
+    exit 0
+}
+
+# --- Auto-fallback between mpv and PotPlayer if the requested player is not installed ---
+if (-not $DryRun -and $action -ne "inject-sub") {
+    if ($player -ne "potplayer") {
+        $detectedMpv = Find-Mpv
+        if (-not $detectedMpv) {
+            if ($PotPlayerPath -and (Test-Path $PotPlayerPath)) {
+                Write-Log "mpv.exe not found; auto-falling back to PotPlayer ($PotPlayerPath)."
+                $player = "potplayer"
+            } else {
+                Show-HandlerError "Web to External Play - Player Not Found" "Neither mpv nor PotPlayer was found on this PC.`n`nInstall PotPlayer (https://potplayer.daum.net/) or mpv:`nwinget install --id shinchiro.mpv -e"
+                exit 1
+            }
+        }
+    } elseif (-not $PotPlayerPath -or -not (Test-Path $PotPlayerPath)) {
+        $detectedMpv = Find-Mpv
+        if ($detectedMpv) {
+            Write-Log "PotPlayer not found; auto-falling back to mpv ($detectedMpv)."
+            $player = "mpv"
+        } else {
+            Show-HandlerError "Web to External Play - Player Not Found" "Neither PotPlayer nor mpv was found on this PC.`n`nInstall PotPlayer (https://potplayer.daum.net/) or mpv:`nwinget install --id shinchiro.mpv -e"
             exit 1
         }
-        exit 0
+    }
+}
+
+# --- Instant-Launch Path for PotPlayer (opens immediately, injects subtitles after!) ---
+if ($player -eq "potplayer" -and -not $DryRun) {
+    if (-not $PotPlayerPath -or -not (Test-Path $PotPlayerPath)) {
+        Write-Log "ERROR: PotPlayer not found on this PC. Install PotPlayer from https://potplayer.daum.net/"
+        exit 1
+    }
+
+    $targetPotUrl = $videoUrl
+    if ($mode -eq "page") {
+        $ytdlpPath = Find-YtDlp
+        if ($ytdlpPath) {
+            try {
+                Write-Log "Resolving direct URL for PotPlayer via yt-dlp (max ${ytdlMaxH}p)..."
+                $fmt = "best[height<=$ytdlMaxH][ext=mp4]/best[height<=$ytdlMaxH]/best"
+                $resolvedUrl = (& $ytdlpPath --no-playlist -f $fmt -g "$videoUrl" 2>$null | Select-Object -First 1)
+                if ($resolvedUrl -and "$resolvedUrl" -match '^https?://') {
+                    $targetPotUrl = "$resolvedUrl".Trim()
+                    Write-Log "yt-dlp resolved PotPlayer URL."
+                }
+            } catch {
+                Write-Log "yt-dlp resolve failed for PotPlayer: $($_.Exception.Message)"
+            }
+        } else {
+            Write-Log "WARNING: yt-dlp.exe not found; passing page URL directly to PotPlayer."
+        }
+    }
+
+    $initialTitle = if ($cleanTitle.Query) { $cleanTitle.Query } else { $rawTitle }
+    $potArgString = Build-PotPlayerArgs -targetUrl $targetPotUrl -mode $mode -referer $referer -origin $origin -displayTitle $initialTitle -action $action
+    Write-Log "Instant-launching PotPlayer (direct): `"$PotPlayerPath`" $potArgString"
+
+    try {
+        Start-Process -FilePath $PotPlayerPath -ArgumentList $potArgString | Out-Null
+        Write-Log "Launched PotPlayer immediately."
+    } catch {
+        Write-Log "ERROR launching PotPlayer: $($_.Exception.Message)"
+        exit 1
+    }
+
+    # Resolve & download subtitles in the background, then live-inject via /current
+    $resolved = Resolve-Subtitles
+    $toInject = @($resolved.Tracks | Where-Object { $_ -and $_.Path })
+    if ($toInject.Count -gt 0) {
+        $targetExe = Find-RunningPotPlayerExe
+        if (-not $targetExe) { $targetExe = $PotPlayerPath }
+        [void](Inject-PotPlayerSubtitle -potExe $targetExe -subPath $toInject[0].Path -waitSec 6)
     }
     exit 0
 }
@@ -1557,7 +1769,7 @@ if ($player -ne "potplayer" -and -not $DryRun) {
     exit 0
 }
 
-# --- Standard Path (PotPlayer direct, or -DryRun) ---
+# --- DryRun Path (PotPlayer or mpv) ---
 $resolved = Resolve-Subtitles
 $subTracks = @($resolved.Tracks | Where-Object { $_ -and $_.Path })
 $subResult = $resolved.Result
@@ -1569,57 +1781,15 @@ if ($player -eq "potplayer") {
         exit 1
     }
 
-    $targetPotUrl = $videoUrl
-    if ($mode -eq "page" -and -not $DryRun) {
-        $ytdlpPath = Find-YtDlp
-        if ($ytdlpPath) {
-            try {
-                Write-Log "Resolving direct URL for PotPlayer via yt-dlp (max ${ytdlMaxH}p)..."
-                $fmt = "best[height<=$ytdlMaxH][ext=mp4]/best[height<=$ytdlMaxH]/best"
-                $resolvedUrl = (& $ytdlpPath --no-playlist -f $fmt -g "$videoUrl" 2>$null | Select-Object -First 1)
-                if ($resolvedUrl -and "$resolvedUrl" -match '^https?://') {
-                    $targetPotUrl = "$resolvedUrl".Trim()
-                    Write-Log "yt-dlp resolved PotPlayer URL."
-                }
-            } catch {
-                Write-Log "yt-dlp resolve failed for PotPlayer: $($_.Exception.Message)"
-            }
-        }
-    }
-
-    $potArgs = New-Object System.Collections.Generic.List[string]
-    $potArgs.Add("`"$(Escape-ArgValue $targetPotUrl)`"")
-    $potArgs.Add("/user_agent=`"$(Escape-ArgValue $DefaultUA)`"")
-
-    if ($referer -and $mode -ne "page") {
-        $potArgs.Add("/referer=`"$(Escape-ArgValue $referer)`"")
-    }
-    if ($origin -and $mode -ne "page") {
-        $potArgs.Add("/headers=`"Origin: $(Escape-ArgValue $origin)`"")
-    }
-
+    $displayTitle = if ($subResult -and $subResult.Name) { $subResult.Name } elseif ($cleanTitle.Query) { $cleanTitle.Query } else { $rawTitle }
     $potSub = if ($subTracks.Count -gt 0) { $subTracks[0].Path } else { "" }
-    if ($potSub) {
-        $potArgs.Add("/sub=`"$(Escape-ArgValue $potSub)`"")
-    }
-
-    $potArgString = $potArgs -join " "
+    $potSubSafe = [bool]($potSub -and (Test-SafePotPlayerSubPath $potSub -AllowPlanned:$DryRun))
+    $potArgString = Build-PotPlayerArgs -targetUrl $videoUrl -mode $mode -referer $referer -origin $origin -displayTitle $displayTitle -action $action -subPath $potSub -AllowPlannedSub:$DryRun
     Write-Log "Final PotPlayer command (direct): `"$PotPlayerPath`" $potArgString"
 
-    if ($DryRun) {
-        Write-Output "DRYRUN OK | Mode: $mode | Player: potplayer (direct) | Sub passed: $([bool]$potSub) | Total subs: $($subTracks.Count)"
-        if ($subTracks.Count -gt 0) {
-            Write-Output "TRACK[0] | Title: $($subTracks[0].Title) | Lang: $($subTracks[0].Lang) | File: $(Split-Path -Leaf $subTracks[0].Path)"
-        }
-        exit 0
-    }
-
-    try {
-        Start-Process -FilePath $PotPlayerPath -ArgumentList $potArgString | Out-Null
-        Write-Log "Launched PotPlayer directly."
-    } catch {
-        Write-Log "ERROR launching PotPlayer: $($_.Exception.Message)"
-        exit 1
+    Write-Output "DRYRUN OK | Mode: $mode | Player: potplayer (direct) | Sub passed: $potSubSafe | Total subs: $($subTracks.Count)"
+    if ($subTracks.Count -gt 0) {
+        Write-Output "TRACK[0] | Title: $($subTracks[0].Title) | Lang: $($subTracks[0].Lang) | File: $(Split-Path -Leaf $subTracks[0].Path)"
     }
     exit 0
 }

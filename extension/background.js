@@ -776,9 +776,35 @@ function cleanQuickTitle(raw) {
   return t;
 }
 
-async function triggerLaunchInTab(tabId, payload, autoPause) {
-  const b64 = encodeBase64Url(payload);
-  const uri = `mpvplay://open?d=${b64}`;
+function sanitizePotToken(val, stripFragment = false) {
+  if (!val || typeof val !== "string") return "";
+  let s = val.trim().replace(/[\r\n"']/g, "");
+  if (stripFragment) s = s.replace(/#.*$/, "");
+  else s = s.replace(/#/g, "%23");
+  return s.replace(/ /g, "%20");
+}
+
+function buildPotPlayerDirectUri({ url, mode, referer, origin }) {
+  const cleanUrl = sanitizePotToken(url, false);
+  if (!cleanUrl) return "";
+  const parts = [cleanUrl];
+  // PotPlayer's built-in potplayer: scheme stops switch values at the outer "%1" closing quote,
+  // so only ONE switch can be passed cleanly without garbling.
+  if (mode !== "page") {
+    const cleanOrigin = sanitizePotToken(origin, true);
+    const cleanRef = sanitizePotToken(referer, true);
+    if (cleanOrigin) {
+      parts.push(`/headers=Origin:${cleanOrigin}`);
+    } else if (cleanRef) {
+      parts.push(`/referer=${cleanRef}`);
+    }
+  }
+  // Use `potplayer:` (no `//`) so Chromium's WHATWG URL parser never strips `:` from `https://`
+  return `potplayer:${parts.join("%20")}`;
+}
+
+async function triggerLaunchInTab(tabId, uri, autoPause) {
+  if (!uri) return;
   try {
     await chrome.scripting.executeScript({
       target: { tabId, allFrames: false },
@@ -840,6 +866,7 @@ async function quickLaunchForTab(tab, override) {
   if (!tab || !tab.id) return;
   const prefs = await chrome.storage.local.get({
     player: "mpv",
+    potplayerMode: "handler",
     subLang: "dual",
     autoSub: true,
     autoPause: true,
@@ -899,7 +926,17 @@ async function quickLaunchForTab(tab, override) {
   if (prefs.wyzieKey) payload.wyzieKey = prefs.wyzieKey;
 
   await recordWatchHistory({ url: targetUrl, mode, referer, origin, title });
-  await triggerLaunchInTab(tab.id, payload, prefs.autoPause);
+  const player = prefs.player || "mpv";
+  const potMode = prefs.potplayerMode || "handler";
+  const uri = (player === "potplayer" && potMode === "direct")
+    ? buildPotPlayerDirectUri({
+        url: targetUrl,
+        mode,
+        referer,
+        origin
+      })
+    : `mpvplay://open?d=${encodeBase64Url(payload)}`;
+  await triggerLaunchInTab(tab.id, uri, prefs.autoPause);
 }
 
 chrome.runtime.onInstalled.addListener(() => {

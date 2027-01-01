@@ -74,6 +74,8 @@ const clearHistoryBtn = document.getElementById("clearHistoryBtn");
 
 // Settings Controls
 const ytdlMaxSel = document.getElementById("ytdlMaxSel");
+const potDirectBtn = document.getElementById("potDirectBtn");
+const potHandlerBtn = document.getElementById("potHandlerBtn");
 const subdlKeyInput = document.getElementById("subdlKeyInput");
 const wyzieKeyInput = document.getElementById("wyzieKeyInput");
 const autoPauseSwitch = document.getElementById("autoPauseSwitch");
@@ -83,6 +85,7 @@ const reuseMpvSwitch = document.getElementById("reuseMpvSwitch");
 let currentView = "home"; // "home" | "picker" | "history" | "settings"
 let pickerTab = "site"; // "site" | "external"
 let selectedPlayer = "mpv";
+let potplayerMode = "handler"; // "handler" (mpvplay:// full headers+subs) | "direct" (potplayer: basic zero-setup)
 let sortMode = "best"; // "best" | "newest"
 let autoSubEnabled = true;
 let autoPauseEnabled = true;
@@ -480,10 +483,56 @@ function encodePayload(obj) {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+function sanitizePotToken(val, stripFragment = false) {
+  if (!val || typeof val !== "string") return "";
+  let s = val.trim().replace(/[\r\n"']/g, "");
+  if (stripFragment) s = s.replace(/#.*$/, "");
+  else s = s.replace(/#/g, "%23");
+  return s.replace(/ /g, "%20");
+}
+
+function isDirectPotSubtitleUrl(url) {
+  if (!url || typeof url !== "string") return false;
+  const u = url.trim();
+  if (!/^https?:\/\//i.test(u)) return false;
+  if (/\.(zip|gz|rar|7z|m3u8)(\?|#|$)/i.test(u)) return false;
+  if (/(yifysubtitles\.ch\/subtitle\/|yts-subs\.com\/subtitles\/|dl\.subdl\.com\/|api\.gestdown\.info\/subtitles\/download\/)/i.test(u)) return false;
+  return true;
+}
+
+function hasExplicitSubExtension(url) {
+  return typeof url === "string" && /\.(srt|vtt|ass|ssa)(\?|#|$)/i.test(url.trim());
+}
+
+function buildPotPlayerDirectUri({ url, mode, referer, origin }) {
+  const cleanUrl = sanitizePotToken(url, false);
+  if (!cleanUrl) return "";
+  const parts = [cleanUrl];
+  // PotPlayer's built-in potplayer: scheme stops switch values at the outer "%1" closing quote
+  // (browsers percent-encode " to %22), so only ONE switch can be passed cleanly without garbling.
+  if (mode !== "page") {
+    const cleanOrigin = sanitizePotToken(origin, true);
+    const cleanRef = sanitizePotToken(referer, true);
+    if (cleanOrigin) {
+      parts.push(`/headers=Origin:${cleanOrigin}`);
+    } else if (cleanRef) {
+      parts.push(`/referer=${cleanRef}`);
+    }
+  }
+  // Use `potplayer:` (no `//`) so Chromium's WHATWG URL parser never strips `:` from `https://`
+  return `potplayer:${parts.join("%20")}`;
+}
+
 function setPlayerUI(player) {
   selectedPlayer = player === "potplayer" ? "potplayer" : "mpv";
   btnMpv.setAttribute("aria-pressed", String(selectedPlayer === "mpv"));
   btnPot.setAttribute("aria-pressed", String(selectedPlayer === "potplayer"));
+}
+
+function setPotPlayerModeUI(mode) {
+  potplayerMode = mode === "direct" ? "direct" : "handler";
+  if (potDirectBtn) potDirectBtn.setAttribute("aria-pressed", String(potplayerMode === "direct"));
+  if (potHandlerBtn) potHandlerBtn.setAttribute("aria-pressed", String(potplayerMode === "handler"));
 }
 
 function setSortUI(mode) {
@@ -710,7 +759,7 @@ function renderSiteSubsTab() {
         label: `${langTag}${sub.name} · Site`
       };
       setLocked(lockInfo);
-      injectSubtitleLive({
+      const sent = injectSubtitleLive({
         chosenSubUrl: lockInfo.chosenSubUrl,
         chosenSubName: lockInfo.chosenSubName,
         chosenSubLang: lockInfo.chosenSubLang,
@@ -722,7 +771,7 @@ function renderSiteSubsTab() {
       });
       const pLabel = selectedPlayer === "potplayer" ? "PotPlayer" : "mpv";
       showView("home");
-      showStatus(`Sent "${sub.name}" to ${pLabel} (if running).`);
+      showStatus((sent && sent.status) || `Sent "${sub.name}" to ${pLabel} (if running).`);
     });
 
     siteSubList.appendChild(btn);
@@ -804,6 +853,25 @@ async function launchStream(stream, opts = {}) {
 
   saveHistoryEntry({ url: stream.url, mode: payload.mode, referer, origin, title: titleVal || stream.url });
 
+  // Basic zero-setup Direct PotPlayer launch via PotPlayer's built-in potplayer: protocol
+  if (selectedPlayer === "potplayer" && potplayerMode === "direct") {
+    const potUri = buildPotPlayerDirectUri({
+      url: stream.url,
+      mode: payload.mode,
+      referer,
+      origin
+    });
+    if (!potUri) {
+      showStatus("Unable to build PotPlayer URI.");
+      return;
+    }
+    protocolLink.href = potUri;
+    protocolLink.click();
+
+    showStatus("Opening PotPlayer directly (basic mode — switch to Handler in Settings for full headers & subtitles)…");
+    return;
+  }
+
   const b64 = encodePayload(payload);
   const uri = `mpvplay://open?d=${b64}`;
 
@@ -815,8 +883,8 @@ async function launchStream(stream, opts = {}) {
     showStatus(`Queued in ${label}.`);
   } else {
     showStatus(isPageMode
-      ? `Launching ${label} via yt-dlp (max ${ytdlMaxHeight}p)…`
-      : `Launching ${label}${payload.autoSub || payload.chosenSubUrl || payload.subUrl ? " with subtitles" : ""}…`);
+      ? `Launching ${label} via yt-dlp (max ${ytdlMaxHeight}p)… (First time? Run Install_Handler.bat)`
+      : `Launching ${label}${payload.autoSub || payload.chosenSubUrl || payload.subUrl ? " with subtitles" : ""}… (First time? Run Install_Handler.bat)`);
   }
 }
 
@@ -836,6 +904,24 @@ function injectSubtitleLive(opts = {}) {
   const useSiteSub = opts.subUrl || "";
   const top = getTopStream();
   const referer = opts.referer || useChosenReferer || (top && top.referer) || (activeTab && activeTab.url ? activeTab.url : "");
+
+  // In PotPlayer Direct mode (no Windows Handler), only send direct .srt/.vtt/.ass URLs live via potplayer://
+  if (selectedPlayer === "potplayer" && potplayerMode === "direct") {
+    const subCandidate = useChosen || useSiteSub;
+    if (subCandidate && isDirectPotSubtitleUrl(subCandidate) && hasExplicitSubExtension(subCandidate)) {
+      const cleanSub = sanitizePotToken(subCandidate, false);
+      protocolLink.href = `potplayer:${cleanSub}%20/current`;
+      protocolLink.click();
+      return { ok: true, status: `Sent "${useChosenName || "subtitle"}" directly to PotPlayer (if running).` };
+    }
+    if (subCandidate && isDirectPotSubtitleUrl(subCandidate)) {
+      return { ok: false, status: `Locked "${useChosenName || "subtitle"}" for next Play in PotPlayer (Handler mode enables live swap).` };
+    }
+    if (subCandidate) {
+      return { ok: false, status: "Locked subtitle — .zip/.gz subtitles need Handler mode in Settings (or pick a direct Site/OpenSubtitles track)." };
+    }
+    return { ok: false, status: "Locked title match — auto-fetch needs PotPlayer Handler mode (or pick a specific subtitle)." };
+  }
 
   const payload = {
     action: "inject-sub",
@@ -871,6 +957,7 @@ function injectSubtitleLive(opts = {}) {
   const b64 = encodePayload(payload);
   protocolLink.href = `mpvplay://open?d=${b64}`;
   protocolLink.click();
+  return { ok: true, status: "" };
 }
 
 async function saveHistoryEntry(entry) {
@@ -1606,7 +1693,7 @@ function renderSubPickList() {
         label: `${activeMatch.name}${yr} · Auto ${modeNote}`
       };
       setLocked(lockInfo);
-      injectSubtitleLive({
+      const sent = injectSubtitleLive({
         imdbId: lockInfo.imdbId,
         imdbType: lockInfo.imdbType,
         chosenSubUrl: "",
@@ -1615,7 +1702,7 @@ function renderSubPickList() {
       });
       const pLabel = selectedPlayer === "potplayer" ? "PotPlayer" : "mpv";
       showView("home");
-      showStatus(`Locked & sent to ${pLabel} (if running).`);
+      showStatus((sent && sent.status) || `Locked & sent to ${pLabel} (if running).`);
     });
     subPickList.appendChild(autoBtn);
   }
@@ -1704,7 +1791,7 @@ function renderSubPickList() {
         label: `${langTag}${sub.name} · ${sub.source}`
       };
       setLocked(lockInfo);
-      injectSubtitleLive({
+      const sent = injectSubtitleLive({
         imdbId: lockInfo.imdbId,
         imdbType: lockInfo.imdbType,
         chosenSubUrl: lockInfo.chosenSubUrl,
@@ -1717,7 +1804,7 @@ function renderSubPickList() {
       });
       const pLabel = selectedPlayer === "potplayer" ? "PotPlayer" : "mpv";
       showView("home");
-      showStatus(`Sent "${sub.name}" to ${pLabel} (if running).`);
+      showStatus((sent && sent.status) || `Sent "${sub.name}" to ${pLabel} (if running).`);
     });
     subPickList.appendChild(btn);
   });
@@ -2287,6 +2374,7 @@ function handleEpisodeChange() {
 async function init() {
   const prefs = await chrome.storage.local.get({
     player: "mpv",
+    potplayerMode: "handler",
     sortMode: "best",
     ytdlMaxHeight: "1080",
     subLang: "dual",
@@ -2309,6 +2397,7 @@ async function init() {
   wyzieKeyInput.value = prefs.wyzieKey || "";
   setSortUI(prefs.sortMode);
   setPlayerUI(prefs.player);
+  setPotPlayerModeUI(prefs.potplayerMode);
   syncSubLangState();
 
   const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -2473,6 +2562,20 @@ btnPot.addEventListener("click", () => {
   renderStreams();
 });
 
+if (potDirectBtn) {
+  potDirectBtn.addEventListener("click", () => {
+    setPotPlayerModeUI("direct");
+    chrome.storage.local.set({ potplayerMode: "direct" });
+  });
+}
+
+if (potHandlerBtn) {
+  potHandlerBtn.addEventListener("click", () => {
+    setPotPlayerModeUI("handler");
+    chrome.storage.local.set({ potplayerMode: "handler" });
+  });
+}
+
 subLangSel.addEventListener("change", () => {
   chrome.storage.local.set({ subLang: subLangSel.value });
   siteLangUserChosen = false;
@@ -2495,7 +2598,7 @@ subLangSel.addEventListener("change", () => {
 
 lockedSendBtn.addEventListener("click", () => {
   if (!locked) return;
-  injectSubtitleLive({
+  const sent = injectSubtitleLive({
     imdbId: locked.imdbId || "",
     imdbType: locked.imdbType || "movie",
     chosenSubUrl: locked.chosenSubUrl || "",
@@ -2507,7 +2610,7 @@ lockedSendBtn.addEventListener("click", () => {
     subLabel: locked.label
   });
   const pLabel = selectedPlayer === "potplayer" ? "PotPlayer" : "mpv";
-  showStatus(`Sent subtitle to ${pLabel} (if running).`);
+  showStatus((sent && sent.status) || `Sent subtitle to ${pLabel} (if running).`);
 });
 
 lockedClear.addEventListener("click", () => {

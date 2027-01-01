@@ -335,15 +335,23 @@
               <option value="480">480p SD</option>
             </select>
           </div>
+          <div class="list-row list-row--stacked">
+            <span class="row-label">PotPlayer Launch</span>
+            <div class="segmented segmented--full" role="group" aria-label="PotPlayer Launch Method">
+              <button id="potHandlerBtn" type="button" aria-pressed="true">Handler (Full)</button>
+              <button id="potDirectBtn" type="button" aria-pressed="false">Direct (Basic)</button>
+            </div>
+          </div>
           <div class="list-row">
             <span class="row-label" id="autoPauseLabel">Auto-Pause Browser Video</span>
             <button id="autoPauseSwitch" type="button" class="switch" role="switch" aria-checked="true" aria-labelledby="autoPauseLabel"></button>
           </div>
           <div class="list-row">
-            <span class="row-label" id="reuseMpvLabel">Reuse Open mpv Window</span>
+            <span class="row-label" id="reuseMpvLabel">Reuse Open Player Window</span>
             <button id="reuseMpvSwitch" type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="reuseMpvLabel"></button>
           </div>
         </div>
+        <p class="list-footer">Handler (recommended — run handler\Install_Handler.bat once) sends full Chrome User-Agent, Referer, Origin &amp; auto-subtitles to PotPlayer and mpv, and auto-falls back if only one player is installed. Direct opens PotPlayer with zero setup (single-header basic mode).</p>
       </section>
 
       <section class="group">
