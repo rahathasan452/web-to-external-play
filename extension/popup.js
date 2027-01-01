@@ -85,7 +85,7 @@ const reuseMpvSwitch = document.getElementById("reuseMpvSwitch");
 let currentView = "home"; // "home" | "picker" | "history" | "settings"
 let pickerTab = "site"; // "site" | "external"
 let selectedPlayer = "mpv";
-let potplayerMode = "direct"; // "direct" (potplayer:// zero-setup) | "handler" (mpvplay:// full)
+let potplayerMode = "handler"; // "handler" (mpvplay:// full headers+subs) | "direct" (potplayer: basic zero-setup)
 let sortMode = "best"; // "best" | "newest"
 let autoSubEnabled = true;
 let autoPauseEnabled = true;
@@ -504,27 +504,20 @@ function hasExplicitSubExtension(url) {
   return typeof url === "string" && /\.(srt|vtt|ass|ssa)(\?|#|$)/i.test(url.trim());
 }
 
-function buildPotPlayerDirectUri({ url, mode, action, referer, origin, subUrl }) {
+function buildPotPlayerDirectUri({ url, mode, referer, origin }) {
   const cleanUrl = sanitizePotToken(url, false);
   if (!cleanUrl) return "";
   const parts = [cleanUrl];
-  const isPage = mode === "page";
-  if (!isPage) {
-    // Space-free User-Agent so PotPlayer's built-in potplayer: parser splits every %20/ switch cleanly
-    parts.push("/user_agent=Mozilla/5.0");
-    const cleanRef = sanitizePotToken(referer, true);
-    if (cleanRef) parts.push(`/referer=${cleanRef}`);
+  // PotPlayer's built-in potplayer: scheme stops switch values at the outer "%1" closing quote
+  // (browsers percent-encode " to %22), so only ONE switch can be passed cleanly without garbling.
+  if (mode !== "page") {
     const cleanOrigin = sanitizePotToken(origin, true);
-    if (cleanOrigin) parts.push(`/headers=Origin:${cleanOrigin}`);
-  }
-  if (isDirectPotSubtitleUrl(subUrl)) {
-    const cleanSub = sanitizePotToken(subUrl, false);
-    if (cleanSub) parts.push(`/sub=${cleanSub}`);
-  }
-  if (action === "replace") {
-    parts.push("/current");
-  } else if (action === "queue") {
-    parts.push("/add");
+    const cleanRef = sanitizePotToken(referer, true);
+    if (cleanOrigin) {
+      parts.push(`/headers=Origin:${cleanOrigin}`);
+    } else if (cleanRef) {
+      parts.push(`/referer=${cleanRef}`);
+    }
   }
   // Use `potplayer:` (no `//`) so Chromium's WHATWG URL parser never strips `:` from `https://`
   return `potplayer:${parts.join("%20")}`;
@@ -537,7 +530,7 @@ function setPlayerUI(player) {
 }
 
 function setPotPlayerModeUI(mode) {
-  potplayerMode = mode === "handler" ? "handler" : "direct";
+  potplayerMode = mode === "direct" ? "direct" : "handler";
   if (potDirectBtn) potDirectBtn.setAttribute("aria-pressed", String(potplayerMode === "direct"));
   if (potHandlerBtn) potHandlerBtn.setAttribute("aria-pressed", String(potplayerMode === "handler"));
 }
@@ -860,17 +853,13 @@ async function launchStream(stream, opts = {}) {
 
   saveHistoryEntry({ url: stream.url, mode: payload.mode, referer, origin, title: titleVal || stream.url });
 
-  // Zero-setup Direct PotPlayer launch via PotPlayer's built-in potplayer:// protocol
+  // Basic zero-setup Direct PotPlayer launch via PotPlayer's built-in potplayer: protocol
   if (selectedPlayer === "potplayer" && potplayerMode === "direct") {
-    const directSub = (locked && locked.chosenSubUrl) || (bestSite ? bestSite.url : "");
-    const hasDirectSub = isDirectPotSubtitleUrl(directSub);
     const potUri = buildPotPlayerDirectUri({
       url: stream.url,
       mode: payload.mode,
-      action,
       referer,
-      origin,
-      subUrl: hasDirectSub ? directSub : ""
+      origin
     });
     if (!potUri) {
       showStatus("Unable to build PotPlayer URI.");
@@ -879,13 +868,7 @@ async function launchStream(stream, opts = {}) {
     protocolLink.href = potUri;
     protocolLink.click();
 
-    if (directSub && !hasDirectSub) {
-      showStatus("Opening PotPlayer directly (archive .zip/.gz subs require Handler mode in Settings)…");
-    } else if (hasDirectSub) {
-      showStatus("Opening PotPlayer directly with subtitle…");
-    } else {
-      showStatus("Opening PotPlayer directly…");
-    }
+    showStatus("Opening PotPlayer directly (basic mode — switch to Handler in Settings for full headers & subtitles)…");
     return;
   }
 
@@ -2391,7 +2374,7 @@ function handleEpisodeChange() {
 async function init() {
   const prefs = await chrome.storage.local.get({
     player: "mpv",
-    potplayerMode: "direct",
+    potplayerMode: "handler",
     sortMode: "best",
     ytdlMaxHeight: "1080",
     subLang: "dual",

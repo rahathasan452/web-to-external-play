@@ -338,8 +338,8 @@
           <div class="list-row list-row--stacked">
             <span class="row-label">PotPlayer Launch</span>
             <div class="segmented segmented--full" role="group" aria-label="PotPlayer Launch Method">
-              <button id="potDirectBtn" type="button" aria-pressed="true">Direct (No Setup)</button>
-              <button id="potHandlerBtn" type="button" aria-pressed="false">Handler (Full)</button>
+              <button id="potHandlerBtn" type="button" aria-pressed="true">Handler (Full)</button>
+              <button id="potDirectBtn" type="button" aria-pressed="false">Direct (Basic)</button>
             </div>
           </div>
           <div class="list-row">
@@ -351,7 +351,7 @@
             <button id="reuseMpvSwitch" type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="reuseMpvLabel"></button>
           </div>
         </div>
-        <p class="list-footer">PotPlayer Direct works immediately with zero setup (URL, Referer, Origin &amp; direct subtitles). Switch to Handler after running handler\Install_Handler.bat for mpv, auto .zip/.gz subtitles, and yt-dlp.</p>
+        <p class="list-footer">Handler (recommended — run handler\Install_Handler.bat once) sends full Chrome User-Agent, Referer, Origin &amp; auto-subtitles to PotPlayer and mpv, and auto-falls back if only one player is installed. Direct opens PotPlayer with zero setup (single-header basic mode).</p>
       </section>
 
       <section class="group">

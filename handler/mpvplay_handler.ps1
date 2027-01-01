@@ -1046,6 +1046,15 @@ function Map-Slang([string]$lang) {
     return "bn,ben,bangla,bengali,en,eng,english"
 }
 
+function Show-HandlerError([string]$title, [string]$message) {
+    Write-Log "POPUP ERROR [$title]: $message"
+    if ($DryRun) { return }
+    try {
+        Add-Type -AssemblyName System.Windows.Forms -ErrorAction SilentlyContinue
+        [System.Windows.Forms.MessageBox]::Show($message, $title, "OK", "Error") | Out-Null
+    } catch {}
+}
+
 function Escape-ArgValue([string]$val) {
     if ($null -eq $val) { return "" }
     return ($val -replace '"', '\"')
@@ -1609,6 +1618,31 @@ if ($action -eq "inject-sub") {
         exit 0
     }
     exit 0
+}
+
+# --- Auto-fallback between mpv and PotPlayer if the requested player is not installed ---
+if (-not $DryRun -and $action -ne "inject-sub") {
+    if ($player -ne "potplayer") {
+        $detectedMpv = Find-Mpv
+        if (-not $detectedMpv) {
+            if ($PotPlayerPath -and (Test-Path $PotPlayerPath)) {
+                Write-Log "mpv.exe not found; auto-falling back to PotPlayer ($PotPlayerPath)."
+                $player = "potplayer"
+            } else {
+                Show-HandlerError "Web to External Play - Player Not Found" "Neither mpv nor PotPlayer was found on this PC.`n`nInstall PotPlayer (https://potplayer.daum.net/) or mpv:`nwinget install --id shinchiro.mpv -e"
+                exit 1
+            }
+        }
+    } elseif (-not $PotPlayerPath -or -not (Test-Path $PotPlayerPath)) {
+        $detectedMpv = Find-Mpv
+        if ($detectedMpv) {
+            Write-Log "PotPlayer not found; auto-falling back to mpv ($detectedMpv)."
+            $player = "mpv"
+        } else {
+            Show-HandlerError "Web to External Play - Player Not Found" "Neither PotPlayer nor mpv was found on this PC.`n`nInstall PotPlayer (https://potplayer.daum.net/) or mpv:`nwinget install --id shinchiro.mpv -e"
+            exit 1
+        }
+    }
 }
 
 # --- Instant-Launch Path for PotPlayer (opens immediately, injects subtitles after!) ---
